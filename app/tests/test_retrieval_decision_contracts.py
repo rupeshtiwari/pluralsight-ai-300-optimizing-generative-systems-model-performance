@@ -348,16 +348,28 @@ class RetrievalDecisionContractTests(unittest.TestCase):
             cfg_p = Path(temp) / "config.local.json"
             core.write(cfg_p, base_cfg)
             with patch.object(cli, "config_path", return_value=cfg_p), patch("importlib.util.find_spec", return_value=object()), patch("ai300.versioning.client_versions", return_value={}):
-                with self.assertRaisesRegex(core.Hold, "Foundry version mismatch"):
+                with self.assertRaisesRegex(core.Hold, "not approved in app/course-contract.json"):
+                    cli.check_config("m1-demo3")
+            # Even an arbitrary unapproved pair (e.g. gpt-4o) is rejected by check_config
+            base_cfg["foundry_model"] = "gpt-4o"
+            base_cfg["foundry_version"] = "2024-08-06"
+            core.write(cfg_p, base_cfg)
+            with patch.object(cli, "config_path", return_value=cfg_p), patch("importlib.util.find_spec", return_value=object()), patch("ai300.versioning.client_versions", return_value={}):
+                with self.assertRaisesRegex(core.Hold, "not approved in app/course-contract.json"):
                     cli.check_config("m1-demo3")
 
-        # Azure.generate rejects deployment readback model/version mismatch
+        # Azure.generate rejects deployment readback model/version mismatch AND unapproved matching pairs
         run = SimpleNamespace(config={"foundry_resource_id": "/f", "foundry_deployment": "dep", "foundry_model": "gpt-5.4-mini", "foundry_version": "2026-03-17"})
         az = Azure(run)
         az.arm = Mock(return_value={"properties": {"model": {"name": "gpt-5.4-mini", "version": "wrong-ver"}}})
         fake_modules = {"openai": SimpleNamespace(OpenAI=Mock()), "azure": SimpleNamespace(identity=SimpleNamespace(get_bearer_token_provider=Mock())), "azure.identity": SimpleNamespace(get_bearer_token_provider=Mock())}
         with patch.dict("sys.modules", fake_modules), self.assertRaisesRegex(core.Hold, "Foundry deployment does not match frozen model/version"):
             az.generate("Q", [])
+        unapproved_run = SimpleNamespace(config={"foundry_resource_id": "/f", "foundry_deployment": "dep", "foundry_model": "gpt-4o", "foundry_version": "2024-08-06"})
+        az2 = Azure(unapproved_run)
+        az2.arm = Mock(return_value={"properties": {"model": {"name": "gpt-4o", "version": "2024-08-06"}}})
+        with patch.dict("sys.modules", fake_modules), self.assertRaisesRegex(core.Hold, "not approved in app/course-contract.json"):
+            az2.generate("Q", [])
 
 
 if __name__=='__main__':unittest.main()

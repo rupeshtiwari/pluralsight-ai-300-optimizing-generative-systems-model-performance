@@ -1,6 +1,6 @@
 """Bounded read-only Azure prerequisite checks. Never an all-steps runtime PASS."""
 from pathlib import Path
-from .core import ROOT, Run, require, read, write, uid, now, consumed_config, validate_demo_spec, verify_adopted_retrieval_receipt
+from .core import ROOT, Run, require, read, write, uid, now, consumed_config, validate_demo_spec, verify_adopted_retrieval_receipt, validate_approved_foundry_identity
 from .azure import Azure, resolve_environment, deployment_snapshot, course_endpoint
 DEPENDENCIES={'m2-demo3':[('m2-demo2',3)],'m2-demo4':[('m2-demo3',3),('m2-demo2',3)],'m3-demo1':[('m2-demo4',3)],'m3-demo2':[('m3-demo1',3)],'m3-demo3':[('m3-demo2',3)],'m3-demo4':[('m3-demo3',3)]}
 class ReadOnlyContext:
@@ -24,7 +24,9 @@ def live_checks(demo,config):
             checks.append({'check':'search_read_access_free_sku','status':'OBSERVED','location':service['location'],'existing_indexes':len(indexes['value']),'course_index_present':present,'semantic_plan':service.get('properties',{}).get('semanticSearch'),'semantic_region_action':'Confirm explicit Free-tier semantic support in official region table; a real semantic query still must return reranker evidence.'})
         if 'foundry_deployment' in fields:
             deployment=a.arm('GET',config['foundry_resource_id']+'/deployments/'+config['foundry_deployment'],version='2024-10-01'); model=deployment['properties']['model']
-            require(model['name']==config['foundry_model'] and model['version']==config['foundry_version'],'Foundry model/version mismatch.')
+            validate_approved_foundry_identity(config.get('foundry_model'), config.get('foundry_version'))
+            require(model.get('name')==config['foundry_model'] and model.get('version')==config['foundry_version'],'Foundry model/version mismatch.')
+            validate_approved_foundry_identity(model.get('name'), model.get('version'))
             checks.append({'check':'foundry_deployment_readback','status':'OBSERVED','model':model,'inference_permission':'NOT PROVED by management-plane read'})
         if 'training_environment' in fields:
             from azure.ai.ml.entities import AmlCompute

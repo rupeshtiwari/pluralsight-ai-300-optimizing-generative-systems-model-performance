@@ -1,7 +1,7 @@
 """Public lab CLI. Missing Azure proof produces HOLD and a nonzero exit."""
 import argparse, importlib.util, json, os, re, signal, sys, traceback
 from pathlib import Path
-from .core import ROOT, REPO_ROOT, config_path, Hold, Run, require, read, write, digest, source_hashes, validate_splits, validate_demo_spec, now, consumed_config, append_command_log, command_log_path, git_commit_sha, redact_secrets
+from .core import ROOT, REPO_ROOT, config_path, Hold, Run, require, read, write, digest, source_hashes, validate_splits, validate_demo_spec, now, consumed_config, append_command_log, command_log_path, git_commit_sha, redact_secrets, validate_approved_foundry_identity
 from .demos import HANDLERS
 from .exercises import exercise_status, require_implementation
 
@@ -12,14 +12,7 @@ def check_config(demo):
     missing=[key for key,value in fields.items() if key not in ('model_revisions','adopted_retrieval') and (not isinstance(value,str) or not value or 'REPLACE' in value)]
     require(not missing,'Configure: '+', '.join(missing))
     if 'foundry_deployment' in fields:
-        contract=read(ROOT/'course-contract.json')
-        approval=contract.get('model_substitution_approval',{})
-        if approval.get('require_deployment_identity_match'):
-            fm=c.get('foundry_model'); fv=c.get('foundry_version')
-            if fm==approval.get('configured_deployment_model'):
-                require(fv==approval.get('frozen_model_version'),f"Foundry version mismatch for {fm}: expected {approval.get('frozen_model_version')}, got {fv}.")
-            elif fm==approval.get('canonical_outline_model'):
-                require(fv==approval.get('canonical_outline_model_version'),f"Foundry version mismatch for {fm}: expected {approval.get('canonical_outline_model_version')}, got {fv}.")
+        validate_approved_foundry_identity(c.get('foundry_model'), c.get('foundry_version'))
     for model,revision in fields.get('model_revisions',{}).items(): require(isinstance(revision,str) and re.fullmatch('[0-9a-f]{40}',revision),f'Immutable model commit missing: {model}. Run python -m ai300.setup freeze-models.')
     for name in ('azure.ai.ml','azure.identity','sentence_transformers','openai','mlflow'):
         try: found=importlib.util.find_spec(name)

@@ -535,6 +535,26 @@ def verify_adopted_retrieval_receipt(
     }
 
 
+def validate_approved_foundry_identity(model, version):
+    """Reject any Foundry model/version outside canonical or owner-approved substitution pairs."""
+    contract = read(ROOT / "course-contract.json")
+    approval = contract.get("model_substitution_approval", {})
+    if not approval.get("require_deployment_identity_match"):
+        return
+    require(
+        isinstance(model, str) and bool(model.strip()) and isinstance(version, str) and bool(version.strip()),
+        "foundry_model and foundry_version must be explicitly configured.",
+    )
+    allowed = {
+        (approval.get("canonical_outline_model"), approval.get("canonical_outline_model_version")),
+        (approval.get("configured_deployment_model"), approval.get("frozen_model_version")),
+    }
+    require(
+        (model, version) in allowed,
+        f"Foundry model/version ({model} / {version}) is not approved in app/course-contract.json model_substitution_approval; allowed pairs: {sorted(allowed)}.",
+    )
+
+
 def git_commit_sha():
     import subprocess
     try:

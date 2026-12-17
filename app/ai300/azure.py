@@ -2,7 +2,7 @@
 from __future__ import annotations
 import json, os, re, time, urllib.request, urllib.error, urllib.parse, uuid
 from pathlib import Path
-from .core import ROOT, Hold, require, read, write, digest, object_hash, jsonl, now, index_layout_version
+from .core import ROOT, Hold, require, read, write, digest, object_hash, jsonl, now, index_layout_version, validate_approved_foundry_identity
 SEARCH_API='2026-04-01'
 class Azure:
     def __init__(self, run): self.run=run; self.c=run.config; self._credential=None; self._ml=None; self.encoders={}
@@ -112,7 +112,9 @@ class Azure:
         from openai import OpenAI
         from azure.identity import get_bearer_token_provider
         deployment=self.arm('GET',self.c['foundry_resource_id']+'/deployments/'+self.c['foundry_deployment'],version='2024-10-01')
-        require(isinstance(self.c.get('foundry_model'),str) and bool(self.c['foundry_model'].strip()) and isinstance(self.c.get('foundry_version'),str) and bool(self.c['foundry_version'].strip()),'foundry_model and foundry_version must be explicitly declared.'); actual=(deployment.get('properties') or {}).get('model') or {}; require(actual.get('name')==self.c['foundry_model'] and actual.get('version')==self.c['foundry_version'],'Foundry deployment does not match frozen model/version.')
+        require(isinstance(self.c.get('foundry_model'),str) and bool(self.c['foundry_model'].strip()) and isinstance(self.c.get('foundry_version'),str) and bool(self.c['foundry_version'].strip()),'foundry_model and foundry_version must be explicitly declared.'); actual=(deployment.get('properties') or {}).get('model') or {}; validate_approved_foundry_identity(self.c.get('foundry_model'), self.c.get('foundry_version'))
+        require(actual.get('name')==self.c['foundry_model'] and actual.get('version')==self.c['foundry_version'],'Foundry deployment does not match frozen model/version.')
+        validate_approved_foundry_identity(actual.get('name'), actual.get('version'))
         key=os.getenv('AZURE_OPENAI_API_KEY') or get_bearer_token_provider(self.credential,'https://cognitiveservices.azure.com/.default')
         client=OpenAI(base_url=self.c['foundry_endpoint'],api_key=key,timeout=90,max_retries=1)
         instructions='Return only JSON with answer (string) and source_ids (array of source IDs). Answer using only the supplied policy evidence; if absent say insufficient evidence. Preserve every policy condition.'
