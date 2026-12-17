@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "demo": "m2-demo4",
+  "state": "STARTER",
+  "reference_main_sha": "eb6107444aba724a479409b5e4215dd1872684d4",
+  "source_file": "app/ai300/demos.py",
+  "omitted_function": "lora_select",
+  "completed_function_sha256": "6971b6404ea474e8f621be6aafc6baedb8ae0a4f46863f2c2db7219dfae76f3b",
+  "prerequisites": [
+    "m2-demo3",
+    "m2-demo2"
+  ],
+  "runtime": "NOT RUN"
+}
