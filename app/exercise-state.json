@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "demo": "m1-demo2",
+  "state": "STARTER",
+  "reference_main_sha": "eb6107444aba724a479409b5e4215dd1872684d4",
+  "source_file": "app/ai300/demos.py",
+  "omitted_function": "hybrid_search",
+  "completed_function_sha256": "3d7c44d82cd67f95947ffc9dfa62e4505ca223f123f3b9e8df8a90d5fe7da60c",
+  "prerequisites": [],
+  "runtime": "NOT RUN"
+}
