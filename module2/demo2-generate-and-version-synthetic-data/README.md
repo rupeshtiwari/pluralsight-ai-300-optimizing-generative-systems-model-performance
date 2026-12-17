@@ -118,7 +118,7 @@ Finish the source and prerequisite runs, then initialize from the repository roo
 
 Open `app/ai300/demos.py:synthetic_data` in VS Code (file and named function). Related source: `app/ai300/demos.py`, `ai300/core.py`, `ai300/azure.py`, `app/configs/m2-demo2.json`, `data/corpus.jsonl`.
 
-> **Foundry Model Availability Note (`P047`, `P127`):** The approved course outline specifies `gpt-5.6-luna` (`2026-07-09`), called by deployment name so learners can move to a newer GA version without code changes. Because `gpt-5.6-luna` is preserved in the canonical outline while `gpt-5.4-mini` (`2026-03-17`) serves as the owner-approved default, `app/config.example.json` defaults to configured `gpt-5.4-mini` (`2026-03-17`).
+> **Tech-Stack Substitution Notice (`OWNER_APPROVED_SUBSTITUTION` — `P047`, `P127`):** The canonical approved outline specifies **`gpt-5.6-luna` (`2026-07-09`)**, called strictly by `foundry_deployment` (`app/course-contract.json` → `model_substitution_approval`, approved by Rupesh Tiwari). `app/config.example.json` defaults to **`gpt-5.4-mini` (`2026-03-17`)** with `require_deployment_identity_match: true`, rejecting any model/version mismatch with `HOLD`.
 
 ## Jump to a Step
 
