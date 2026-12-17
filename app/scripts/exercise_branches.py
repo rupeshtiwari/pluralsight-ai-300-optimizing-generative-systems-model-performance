@@ -39,7 +39,7 @@ def starter_source(source, demo):
 
 
 def write_starter(root, demo_id, reference):
-    contract = json.loads((root / 'course-contract.json').read_text())
+    contract = json.loads((app_root / 'course-contract.json').read_text())
     demo = next(d for d in contract['demos'] if d['stem'] == demo_id)
     path = root / 'ai300/demos.py'
     source, answer_hash = starter_source(path.read_text(), demo)
