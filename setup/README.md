@@ -18,6 +18,8 @@ You need Python/JSONL/RAG knowledge, an Azure subscription, and access to Azure 
 
 Use a dedicated lab resource group. Create or obtain these resources through your organization's normal approved Azure workflow before running the labs:
 
+> **Outline & Foundry Model Note (`P037`, `P047`):** The approved Pluralsight outline names `gpt-5.6-luna` (version `2026-07-09`) called strictly by deployment name (`foundry_deployment`) so learners can move to an available GA version without code changes. Because `gpt-5.6-luna` (`2026-07-09`) is not provisionable in standard Microsoft Foundry regions, `app/config.example.json` defaults to live GA `gpt-5.4-mini` (`2026-03-17`); set `foundry_deployment`, `foundry_model`, and `foundry_version` in `config.local.json` to match your own deployment.
+
 - One Azure AI Search **Free** service, with semantic ranker available on Free in a region marked with an explicit Free-tier semantic-support footnote in the [official region table](https://learn.microsoft.com/azure/search/search-region-support) and its free semantic allowance enabled. Set one index name beginning `ai300-`; all chunk variants and embedding fields share it. The engine reads the service SKU and rejects a paid tier.
 - A Foundry Azure OpenAI endpoint and a deployment of **gpt-5.4-mini, version 2026-03-17** (or another provisioned GA deployment such as `gpt-5.6-luna` version `2026-07-09` if you set matching `foundry_model` and `foundry_version` in `config.local.json`). Copy the deployment name, not just the model name. The engine checks the management-plane model/version before generation.
 - An Azure ML workspace with its storage and registry, a CPU AmlCompute cluster (for example `Standard_D8s_v3`, subject to regional quota), minimum nodes **0**, maximum **1**, and idle scale-down **120 seconds**. CPU jobs have a two-hour timeout; completion is inspected rather than simulated.
@@ -64,7 +66,7 @@ For `--image`, use Microsoft's CPU `azureml/openmpi5.0-ubuntu24.04` base image, 
 Resolve its current tag to an immutable registry digest without Docker:
 
 ```bash
-python scripts/resolve_cpu_image.py --tag latest
+python3 app/scripts/resolve_cpu_image.py --tag latest
 ```
 
 Copy the complete printed URI into `--image` above after confirming it meets your workspace policy. The resolver only reads Microsoft's registry, rejects a missing digest, and does not register or deploy anything. Keep the printed digest with your setup evidence; do not record the mutable `latest` tag as the frozen image. These commands pin the approved model commits and register separate training/serving environments from [the environment definitions](../app/environments/). Registration is not proof that the environment builds. Check the first real job's environment-build log and retain its exact version.

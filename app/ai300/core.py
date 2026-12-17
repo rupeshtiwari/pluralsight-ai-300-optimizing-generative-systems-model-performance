@@ -118,7 +118,7 @@ class Run:
             self.path=ROOT/'evidence'/demo/uid(); self.path.mkdir(parents=True,exist_ok=False)
             self.state={'demo':demo,'run_id':self.path.name,'started_at':now(),'steps':{},'resources':{}}
             write(self.path/'manifest.json',{'kind':'LIVE_AZURE_RUN_NOT_YET_EXECUTED','source_hashes':source_hashes(),'config_sha256':digest(config_path()),'created_at':now()})
-            write(self.path/'config-snapshot.json',read(ROOT/'config.local.json')); self.save(); write(pointer,{'path':str(self.path)})
+            write(self.path/'config-snapshot.json',read(config_path())); self.save(); write(pointer,{'path':str(self.path)})
         else:
             require(pointer.exists(),f'Run {demo} lab-up.sh first.'); self.path=Path(read(pointer)['path']); self.state=read(self.path/'state.json')
             manifest=read(self.path/'manifest.json')
@@ -243,3 +243,105 @@ def validate_demo_spec(demo,spec):
 
 def index_layout_version(config,spec):
     return object_hash({'corpus':jsonl(ROOT/'data/corpus.jsonl'),'chunk_sizes':spec.get('chunk_sizes',[64,128,192]),'overlap_tokens':spec.get('overlap_tokens',16),'encoder_revisions':{name:config['model_revisions'][name] for name in ('sentence-transformers/all-MiniLM-L6-v2','BAAI/bge-small-en-v1.5')}})
+
+
+def retrieval_receipt_path():
+    return ROOT / ".state" / "retrieval-decision-receipt.json"
+
+
+def normalize_retrieval_settings(settings):
+    settings = settings or {}
+    return {
+        "mode": settings.get("mode", "vector"),
+        "size": settings.get("size", 128),
+        "depth": settings.get("depth", 10),
+        "field": settings.get("field", "mini_vector"),
+    }
+
+
+def record_retrieval_decision_receipt(
+    run,
+    decision,
+    settings,
+    evidence=None,
+    *,
+    source_demo="m1-demo3",
+    synthetic_sessions_are_not_real_user_uplift=True,
+):
+    require(
+        decision in ("ADOPT", "RETAIN_BASELINE", "COLLECT_MORE_EVIDENCE"),
+        f"Invalid retrieval decision: {decision}",
+    )
+    normalized = normalize_retrieval_settings(settings)
+    run_id = (getattr(run, "state", None) or {}).get("run_id", "UNKNOWN")
+    evidence_payload = evidence or {}
+    digest_input = {
+        "source_demo": source_demo,
+        "run_id": run_id,
+        "decision": decision,
+        "settings": normalized,
+        "synthetic_sessions_are_not_real_user_uplift": bool(
+            synthetic_sessions_are_not_real_user_uplift
+        ),
+        "evidence": evidence_payload,
+    }
+    receipt = {
+        "schema_version": 1,
+        **digest_input,
+        "evidence_sha256": object_hash(digest_input),
+        "recorded_at": now(),
+    }
+    path = retrieval_receipt_path()
+    write(path, receipt)
+    return {**receipt, "receipt_path": str(path)}
+
+
+def verify_adopted_retrieval_receipt(run, config=None):
+    path = retrieval_receipt_path()
+    cfg = config if config is not None else (getattr(run, "config", None) or {})
+    if not isinstance(cfg, dict):
+        cfg = {}
+    configured = cfg.get("adopted_retrieval")
+    if not path.exists():
+        return {
+            "status": "DECLARED_CONFIG_UNBOUND",
+            "retrieval_provenance": "DECLARED_CONFIG_UNBOUND",
+            "receipt_path": None,
+            "configured_settings": normalize_retrieval_settings(configured)
+            if isinstance(configured, dict) and configured
+            else None,
+        }
+    receipt = read(path)
+    require(
+        receipt.get("decision")
+        in ("ADOPT", "RETAIN_BASELINE", "COLLECT_MORE_EVIDENCE"),
+        "Retrieval decision receipt has invalid decision.",
+    )
+    expected_hash = object_hash(
+        {
+            "source_demo": receipt.get("source_demo"),
+            "run_id": receipt.get("run_id"),
+            "decision": receipt.get("decision"),
+            "settings": normalize_retrieval_settings(receipt.get("settings")),
+            "synthetic_sessions_are_not_real_user_uplift": bool(
+                receipt.get("synthetic_sessions_are_not_real_user_uplift", True)
+            ),
+            "evidence": receipt.get("evidence", {}),
+        }
+    )
+    require(
+        receipt.get("evidence_sha256") == expected_hash,
+        "Retrieval decision receipt hash mismatch; start a fresh retrieval run.",
+    )
+    if isinstance(configured, dict) and configured:
+        require(
+            normalize_retrieval_settings(configured)
+            == normalize_retrieval_settings(receipt.get("settings")),
+            "config.local.json adopted_retrieval does not match retained retrieval decision receipt.",
+        )
+    return {
+        "status": "VERIFIED_RECEIPT",
+        "retrieval_provenance": "VERIFIED_RETRIEVAL_RECEIPT",
+        "receipt_path": str(path),
+        "receipt": receipt,
+    }

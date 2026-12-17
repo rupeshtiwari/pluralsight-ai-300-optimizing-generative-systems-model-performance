@@ -44,14 +44,14 @@ flowchart LR
   S1 --> S2 --> S3 --> S4
 ```
 
-## Your steps
+## Optional Offline Preview Walkthrough (Sample Reports — No Azure Needed)
 
-| Step | Script | Files, Functions & Sample Report Verified |
+| Preview | Script | Files, Functions & Sample Report Verified |
 |---|---|---|
-| Step 1 | `./steps/01-inspect-canary-and-rollback-config.sh` | `app/configs/m3-demo4.json` (`requests`, `latency_budget_ms`, `quality_gates`, `resource_gates`) |
-| Step 2 | `./steps/02-inspect-canary-safety-restore.sh` | `app/ai300/demos.py` (`_canary_step`, `canary_rollback`), `app/ai300/gates.py` (`sample_counts`) |
-| Step 3 | `./steps/03-run-offline-preflight-and-canary-metrics.sh` | `preflight_check.sh --offline` & `app/docs/sample-reports/m3-demo4-azure-report.json` (`canary_90_10`, `rollback_rehearsal`) |
-| Step 4 | `./steps/04-verify-release-approval.sh` | `app/docs/sample-reports/m3-demo4-azure-report.json` (`decision`) |
+| Preview 1 | `./steps/01-inspect-canary-and-rollback-config.sh` | `app/configs/m3-demo4.json` (`requests`, `latency_budget_ms`, `quality_gates`, `resource_gates`) |
+| Preview 2 | `./steps/02-inspect-canary-safety-restore.sh` | `app/ai300/demos.py` (`_canary_step`, `canary_rollback`), `app/ai300/gates.py` (`sample_counts`) |
+| Preview 3 | `./steps/03-run-offline-preflight-and-canary-metrics.sh` | `preflight_check.sh --offline` & `app/docs/sample-reports/m3-demo4-azure-report.json` (`canary_90_10`, `rollback_rehearsal`) |
+| Preview 4 | `./steps/04-verify-release-approval.sh` | `app/docs/sample-reports/m3-demo4-azure-report.json` (`decision`) |
 
 ---
 
@@ -113,7 +113,7 @@ To run the supplied complete source instead of authoring the function, restore t
 
 ```bash
 git restore --source=origin/m3-demo4-after -- app/ai300/demos.py
-python scripts/check_source.py
+python3 app/scripts/check_source.py
 ```
 
 This restore replaces local edits to that file; commit your work first. [All before/after branches](../../app/docs/exercise-branches.md) explains safe switching and dependency evidence.
@@ -153,7 +153,7 @@ Open `app/ai300/demos.py:canary_rollback` in VS Code (file and named function). 
 | [Step 3](#step-3) | Check the candidate’s canary responses and serving metrics against the predeclared gates, and stop promotion on any failure |
 | [Step 4](#step-4) | Exercise the rollback path by restoring 100 percent traffic to the baseline, then verify the routed model identity and responses before the promotion decision |
 
-## Numbered Steps
+## Approved Live Azure Lab Steps (4 Steps)
 
 <a id="step-1"></a>
 

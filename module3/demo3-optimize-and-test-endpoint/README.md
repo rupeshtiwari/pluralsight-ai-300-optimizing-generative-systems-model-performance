@@ -45,14 +45,14 @@ flowchart LR
   S1 --> S2 --> S3 --> S4
 ```
 
-## Your steps
+## Optional Offline Preview Walkthrough (Sample Reports — No Azure Needed)
 
-| Step | Script | Files, Functions & Sample Report Verified |
+| Preview | Script | Files, Functions & Sample Report Verified |
 |---|---|---|
-| Step 1 | `./steps/01-inspect-endpoint-optimization-config.sh` | `app/configs/m3-demo3.json` (`token_limits`, `latency_budget_ms`, `resource_gates`, `request_timeout_ms`) |
-| Step 2 | `./steps/02-inspect-single-use-test-ledger.sh` | `app/ai300/demos.py` (`endpoint_test`, `consumed-final-tests`, `frozen-release.json`) |
-| Step 3 | `./steps/03-run-offline-preflight-and-benchmark.sh` | `preflight_check.sh --offline` & `app/docs/sample-reports/m3-demo3-azure-report.json` (`benchmark`) |
-| Step 4 | `./steps/04-verify-frozen-token-decision.sh` | `app/docs/sample-reports/m3-demo3-azure-report.json` (`final_test_ledger`, `decision`) |
+| Preview 1 | `./steps/01-inspect-endpoint-optimization-config.sh` | `app/configs/m3-demo3.json` (`token_limits`, `latency_budget_ms`, `resource_gates`, `request_timeout_ms`) |
+| Preview 2 | `./steps/02-inspect-single-use-test-ledger.sh` | `app/ai300/demos.py` (`endpoint_test`, `consumed-final-tests`, `frozen-release.json`) |
+| Preview 3 | `./steps/03-run-offline-preflight-and-benchmark.sh` | `preflight_check.sh --offline` & `app/docs/sample-reports/m3-demo3-azure-report.json` (`benchmark`) |
+| Preview 4 | `./steps/04-verify-frozen-token-decision.sh` | `app/docs/sample-reports/m3-demo3-azure-report.json` (`final_test_ledger`, `decision`) |
 
 ---
 
@@ -106,7 +106,7 @@ To run the supplied complete source instead of authoring the function, restore t
 
 ```bash
 git restore --source=origin/m3-demo3-after -- app/ai300/demos.py
-python scripts/check_source.py
+python3 app/scripts/check_source.py
 ```
 
 This restore replaces local edits to that file; commit your work first. [All before/after branches](../../app/docs/exercise-branches.md) explains safe switching and dependency evidence.
@@ -144,7 +144,7 @@ Open `app/ai300/demos.py:endpoint_test` in VS Code (file and named function). Re
 | [Step 2](#step-2) | Freeze the selected model, environment, and inference settings (output-length limit and request timeout), then run the untouched domain and general-capability test set against the candidate and baseline deployments |
 | [Step 3](#step-3) | Store the final test report and release configuration with the model version in Azure ML |
 
-## Numbered Steps
+## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
 

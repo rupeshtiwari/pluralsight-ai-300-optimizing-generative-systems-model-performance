@@ -44,14 +44,14 @@ flowchart LR
   S1 --> S2 --> S3 --> S4
 ```
 
-## Your steps
+## Optional Offline Preview Walkthrough (Sample Reports — No Azure Needed)
 
-| Step | Script | Files, Functions & Sample Report Verified |
+| Preview | Script | Files, Functions & Sample Report Verified |
 |---|---|---|
-| Step 1 | `./steps/01-inspect-zero-traffic-config.sh` | `app/configs/m3-demo2.json` (`traffic=0`), `app/ai300/demos.py` (`model_deploy`) |
-| Step 2 | `./steps/02-inspect-serving-score-contract.sh` | `app/serving/score.py` (`init`, `run`, `max_new_tokens` bounds) |
-| Step 3 | `./steps/03-run-offline-preflight-and-smoke-report.sh` | `preflight_check.sh --offline` & `app/docs/sample-reports/m3-demo2-azure-report.json` (`traffic`, `direct_smoke_test`) |
-| Step 4 | `./steps/04-verify-deploy-readiness.sh` | `app/docs/sample-reports/m3-demo2-azure-report.json` (`decision`) |
+| Preview 1 | `./steps/01-inspect-zero-traffic-config.sh` | `app/configs/m3-demo2.json` (`traffic=0`), `app/ai300/demos.py` (`model_deploy`) |
+| Preview 2 | `./steps/02-inspect-serving-score-contract.sh` | `app/serving/score.py` (`init`, `run`, `max_new_tokens` bounds) |
+| Preview 3 | `./steps/03-run-offline-preflight-and-smoke-report.sh` | `preflight_check.sh --offline` & `app/docs/sample-reports/m3-demo2-azure-report.json` (`traffic`, `direct_smoke_test`) |
+| Preview 4 | `./steps/04-verify-deploy-readiness.sh` | `app/docs/sample-reports/m3-demo2-azure-report.json` (`decision`) |
 
 ---
 
@@ -104,7 +104,7 @@ To run the supplied complete source instead of authoring the function, restore t
 
 ```bash
 git restore --source=origin/m3-demo2-after -- app/ai300/demos.py
-python scripts/check_source.py
+python3 app/scripts/check_source.py
 ```
 
 This restore replaces local edits to that file; commit your work first. [All before/after branches](../../app/docs/exercise-branches.md) explains safe switching and dependency evidence.
@@ -141,7 +141,7 @@ Open `app/ai300/demos.py:model_deploy` in VS Code (file and named function). Rel
 | [Step 2](#step-2) | Deploy the candidate with versioned scoring code and an Azure ML CPU inference environment to an existing managed online endpoint at zero traffic |
 | [Step 3](#step-3) | Inspect the completed deployment and invoke it directly; verify the model identity and smoke-test responses while the baseline deployment continues serving |
 
-## Numbered Steps
+## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
 

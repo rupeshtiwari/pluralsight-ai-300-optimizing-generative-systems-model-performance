@@ -169,4 +169,32 @@ class OutlineRegressionTests(unittest.TestCase):
                 with self.subTest(field=field),self.assertRaises(core.Hold): demos._canary_step(run,2)
             self.assertTrue(all(c.args[0]=='GET' for c in azure.arm.call_args_list))
 
+    def test_root_only_config_local_json_works_across_run_and_cli_live(self):
+        from ai300 import cli, preflight, versioning
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            app_root = repo / "app"
+            for d in ("ai300", "jobs", "serving", "configs", "data", "environments", "scripts"):
+                (app_root / d).mkdir(parents=True, exist_ok=True)
+            (app_root / "requirements-client.txt").write_text("")
+            (app_root / "config.example.json").write_text("{}")
+            core.write(app_root / "course-contract.json", {"demos": [{"stem": "m1-demo1", "steps": [{"n": 1}, {"n": 2}, {"n": 3}]}]})
+            core.write(app_root / "configs/m1-demo1.json", {"chunk_sizes": [64, 128, 192], "overlap_tokens": 16, "latency_budget_ms": 30000})
+            core.write(app_root / "data/corpus.jsonl", [])
+            core.write(app_root / "data/queries.jsonl", [])
+            root_cfg = {"subscription_id": "sub-1", "endpoint": "ai300-root"}
+            core.write(repo / "config.local.json", root_cfg)
+            self.assertFalse((app_root / "config.local.json").exists())
+            with patch.object(core, "ROOT", app_root), patch.object(cli, "ROOT", app_root):
+                self.assertEqual(core.config_path(), repo / "config.local.json")
+                run = core.Run("m1-demo1", create=True)
+                self.assertEqual(run.config, root_cfg)
+                self.assertEqual(core.read(run.path / "manifest.json")["config_sha256"], core.digest(repo / "config.local.json"))
+                reloaded = core.Run("m1-demo1")
+                self.assertEqual(reloaded.config, root_cfg)
+                with patch.object(sys, "argv", ["ai300.cli", "--demo", "m1-demo1", "check", "--live"]),                      patch.object(cli, "check_config", return_value=root_cfg),                      patch.object(versioning, "client_versions", return_value={}),                      patch.object(core, "validate_splits", return_value={}),                      patch.object(cli, "validate_splits", return_value={}),                      patch.object(preflight, "live_checks", return_value={"status": "READ_ONLY_PREREQUISITES_CHECKED"}) as live_mock:
+                    rc = cli.main()
+                self.assertEqual(rc, 0)
+                live_mock.assert_called_once_with("m1-demo1", root_cfg)
+
 if __name__=='__main__': unittest.main()

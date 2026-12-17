@@ -61,6 +61,12 @@ What real-world application are you optimizing? You operate the **Enterprise Acc
   <a href="module3/demo4-monitor-canary-and-verify-rollback/README.md"><img src="https://img.shields.io/badge/Module%203%20Demo%204-Canary_%26_Rollback-02E088?style=for-the-badge" alt="Module 3 Demo 4"></a>
 </p>
 
+## Course Outline & Azure Foundry Model Availability Note
+
+- **Course Outline Specification (`P037`, `P047`, `P092`, `P127`):** The approved Pluralsight course outline specifies **`gpt-5.6-luna` (version `2026-07-09`)** in Microsoft Foundry, explicitly called strictly by deployment name (`foundry_deployment` per `P047`) *"so learners can move to a newer model version without code changes"* (the outline also records planned author repo slug `pluralsight-author-14-ai-300-optimizing-generative-systems-model-performance` in `P042` vs this published learner repository `pluralsight-ai-300-optimizing-generative-systems-model-performance`).
+- **Live Regional Default (`gpt-5.4-mini`, `2026-03-17`):** Because `gpt-5.6-luna` (`2026-07-09`) is not currently provisionable in standard Microsoft Foundry subscription regions, `app/config.example.json` defaults to the live GA **`gpt-5.4-mini` (version `2026-03-17`)** deployment.
+- **Zero Code Changes Required:** Learners who have regional access to `gpt-5.6-luna` (`2026-07-09`) or any newer GA Foundry model simply set `foundry_deployment`, `foundry_model`, and `foundry_version` in `config.local.json` with zero Python code changes (documented in `app/course-contract.json` → `outline_substitutions`).
+
 ## Team Quickstart (2 Minutes — Offline Walkthrough + Live Azure Lab)
 
 Clone on any macOS, Linux, or Windows (Git Bash) machine and play through **all 11 demonstrations** immediately without Azure credentials, or switch to live Azure lab execution when ready:
@@ -69,7 +75,7 @@ Clone on any macOS, Linux, or Windows (Git Bash) machine and play through **all 
 git clone https://github.com/rupeshtiwari/pluralsight-ai-300-optimizing-generative-systems-model-performance.git
 cd pluralsight-ai-300-optimizing-generative-systems-model-performance
 
-# 1. Verify all 11 demos, contracts, and 77 offline unit tests (zero Azure credentials needed)
+# 1. Verify all 11 demos, contracts, and 80 offline unit tests (zero Azure credentials needed)
 ./preflight-check --all
 
 # 2. Explore and run any of the 11 guided walkthroughs locally
@@ -78,10 +84,9 @@ cd pluralsight-ai-300-optimizing-generative-systems-model-performance
 ./lab run m1-demo1 1     # or backwards-compatible: ./lab run 01-inspect
 ```
 
-When running against your own Azure subscription ([setup/README.md](setup/README.md)):
+When running the complete reference source directly on `main` (or `git switch m1-demo1-after`) against your own Azure subscription ([setup/README.md](setup/README.md)):
 
 ```bash
-git switch m1-demo1-before
 cp app/config.example.json config.local.json   # fill in your Azure resource IDs & Foundry deployment
 ./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-up.sh
 ./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-step.sh 1
@@ -89,6 +94,8 @@ cp app/config.example.json config.local.json   # fill in your Azure resource IDs
 ./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-step.sh 3
 ./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-down.sh
 ```
+
+> **Want the hands-on coding challenge first?** Switch to `git switch m1-demo1-before` and implement `retrieval_chunks` in `app/ai300/demos.py` before running `lab-up.sh` (the `-before` starter intentionally stops with `STARTER` until completed; see [app/docs/exercise-branches.md](app/docs/exercise-branches.md)).
 
 ## Course Learning Objectives (Complete TO & EO Guide)
 

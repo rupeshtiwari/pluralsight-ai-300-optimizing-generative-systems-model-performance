@@ -44,14 +44,14 @@ flowchart LR
   S1 --> S2 --> S3 --> S4
 ```
 
-## Your steps
+## Optional Offline Preview Walkthrough (Sample Reports — No Azure Needed)
 
-| Step | Script | Files, Functions & Sample Report Verified |
+| Preview | Script | Files, Functions & Sample Report Verified |
 |---|---|---|
-| Step 1 | `./steps/01-inspect-ab-contract-config.sh` | `app/configs/m1-demo3.json` (`sessions`, `primary_metric`, `stop_rule`), `app/ai300/demos.py` (`ab_experiment_contract`) |
-| Step 2 | `./steps/02-inspect-rag-metrics-and-assignment.sh` | `app/ai300/core.py` (`assignment`, `answer_metrics`, `manual_review`), `app/ai300/demos.py` (`rag_ab`) |
-| Step 3 | `./steps/03-run-offline-preflight-and-variants.sh` | `preflight_check.sh --offline` & `app/docs/sample-reports/m1-demo3-azure-report.json` (`baseline`, `candidate`) |
-| Step 4 | `./steps/04-verify-ab-decision.sh` | `app/docs/sample-reports/m1-demo3-azure-report.json` (`decision`) |
+| Preview 1 | `./steps/01-inspect-ab-contract-config.sh` | `app/configs/m1-demo3.json` (`sessions`, `primary_metric`, `stop_rule`), `app/ai300/demos.py` (`ab_experiment_contract`) |
+| Preview 2 | `./steps/02-inspect-rag-metrics-and-assignment.sh` | `app/ai300/core.py` (`assignment`, `answer_metrics`, `manual_review`), `app/ai300/demos.py` (`rag_ab`) |
+| Preview 3 | `./steps/03-run-offline-preflight-and-variants.sh` | `preflight_check.sh --offline` & `app/docs/sample-reports/m1-demo3-azure-report.json` (`baseline`, `candidate`) |
+| Preview 4 | `./steps/04-verify-ab-decision.sh` | `app/docs/sample-reports/m1-demo3-azure-report.json` (`decision`) |
 
 ---
 
@@ -100,7 +100,7 @@ To run the supplied complete source instead of authoring the function, restore t
 
 ```bash
 git restore --source=origin/m1-demo3-after -- app/ai300/demos.py
-python scripts/check_source.py
+python3 app/scripts/check_source.py
 ```
 
 This restore replaces local edits to that file; commit your work first. [All before/after branches](../../app/docs/exercise-branches.md) explains safe switching and dependency evidence.
@@ -122,19 +122,21 @@ Open `app/ai300/demos.py:rag_ab` in VS Code (file and named function). Related s
 
 Before the first retrieval, `rag_ab` retains `ab-experiment-contract.json` in the run root. It records `primary_metric`, the fixed session count and stop rule, A/B retrieval settings, generation settings and declaration time. The shipped configuration declares `manual_answer_support` and `fixed_sessions_no_early_efficacy` for 24 synthetic sessions. Open this file before dispatching the experiment. Assignments retain its SHA-256; changing the contract or its settings requires a new run. Preserve the original run and its failed or interrupted observations.
 
+> **Foundry Model Availability Note (`P047`, `P092`):** The approved course outline specifies `gpt-5.6-luna` (`2026-07-09`), called by deployment name so learners can move to a newer GA version without code changes. Because `gpt-5.6-luna` is not currently available in standard Microsoft Foundry regions, `app/config.example.json` defaults to live GA `gpt-5.4-mini` (`2026-03-17`).
+
 ## Jump to a Step
 
 | Step | Action |
 |---|---|
-| [Step 1](#step-1) | Run the Python experiment runner against two configurations of the same Azure AI Search index and the same gpt-5.4-mini deployment in Microsoft Foundry, holding the prompt and generation settings fixed |
+| [Step 1](#step-1) | Run the Python experiment runner against two configurations of the same Azure AI Search index and the same Microsoft Foundry deployment (gpt-5.6-luna per outline / gpt-5.4-mini live regional default), holding the prompt and generation settings fixed |
 | [Step 2](#step-2) | Compare Recall@k, nDCG@k, manually reviewed answer support, and latency; inspect a response against its source and check for regressions |
 | [Step 3](#step-3) | Assign synthetic sessions consistently to A or B, log exposures and outcomes to Azure ML with MLflow, and check the primary metric, declared before the run, against its stop rule |
 
-## Numbered Steps
+## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
 
-### Step 1 — Run the Python experiment runner against two configurations of the same Azure AI Search index and the same gpt-5.4-mini deployment in Microsoft Foundry, holding the prompt and generation settings fixed
+### Step 1 — Run the Python experiment runner against two configurations of the same Azure AI Search index and the same Microsoft Foundry deployment (gpt-5.6-luna per outline / gpt-5.4-mini live regional default), holding the prompt and generation settings fixed
 
 ```bash
 ./module1/demo3-evaluate-rag-variants/scripts/lab-step.sh 1

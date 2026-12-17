@@ -67,7 +67,8 @@ class RollbackRecoveryTests(unittest.TestCase):
     def test_all_learner_step_navigation_targets_match_contract(self):
         for demo in core.read(core.ROOT/'course-contract.json')['demos']:
             text=(core.REPO_ROOT/demo['folder']/'README.md').read_text();menu=text.split('## Jump to a Step\n',1)[1].split('## Numbered Steps',1)[0]
-            self.assertLess(text.index('## Jump to a Step'),text.index('## Numbered Steps'))
+            heading = f"## Approved Live Azure Lab Steps ({len(demo['steps'])} Steps)"
+            self.assertLess(text.index('## Jump to a Step'), text.index(heading))
             for step in demo['steps']:
                 n=step['n'];self.assertIn(f'[Step {n}](#step-{n})',menu);self.assertEqual(text.count(f'<a id="step-{n}"></a>'),1);self.assertIn(step['command'],text)
 

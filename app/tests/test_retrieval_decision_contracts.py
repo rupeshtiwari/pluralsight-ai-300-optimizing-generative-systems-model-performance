@@ -99,8 +99,12 @@ class RetrievalDecisionContractTests(unittest.TestCase):
                 reviewed={'rows':[row['outcome'] for row in sessions],
                           'by_variant':{'A':{'manual_answer_support':.5},'B':{'manual_answer_support':.5}}}
                 azure=Mock();azure.track.return_value={}
-                with patch.object(demos,'Azure',return_value=azure),patch.object(demos,'manual_review',return_value=reviewed),patch.object(demos,'summarize',return_value={}):
+                receipt_file=Path(temp)/'retrieval-decision-receipt.json'
+                with patch.object(core,'retrieval_receipt_path',return_value=receipt_file),patch.object(demos,'Azure',return_value=azure),patch.object(demos,'manual_review',return_value=reviewed),patch.object(demos,'summarize',return_value={}):
                     report=demos.rag_ab(run,3)
+                self.assertTrue(receipt_file.exists())
+                self.assertTrue(report['synthetic_sessions_are_not_real_user_uplift'])
+                self.assertEqual(report['retrieval_decision_receipt']['decision'],'COLLECT_MORE_EVIDENCE')
                 self.assertIn(f'cover {question_count} distinct questions',report['uncertainty'])
                 self.assertIn('No inferential confidence interval is justified',report['uncertainty'])
                 self.assertEqual(report['decision'],'COLLECT_MORE_EVIDENCE')
@@ -115,5 +119,94 @@ class RetrievalDecisionContractTests(unittest.TestCase):
         for patch_value in ({'sessions':0},{'sessions':True},{'primary_metric':'answer_support_proxy'},{'stop_rule':'optional_stopping'}):
             with self.subTest(patch_value=patch_value),self.assertRaises(core.Hold):
                 core.validate_demo_spec('m1-demo3',{**valid,**patch_value})
+
+    def test_retrieval_decision_receipt_is_hash_bound_and_verified_downstream(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            receipt_file = root / ".state" / "retrieval-decision-receipt.json"
+            with patch.object(core, "retrieval_receipt_path", return_value=receipt_file):
+                run_ab = self.make_run(temp)
+                run_ab.config = {
+                    "foundry_deployment": "offline-fixture",
+                    "foundry_version": "fixture-version",
+                    "adopted_retrieval": {"mode": "vector", "size": 128, "depth": 10, "field": "mini_vector"},
+                }
+                rec = core.record_retrieval_decision_receipt(
+                    run_ab,
+                    "COLLECT_MORE_EVIDENCE",
+                    run_ab.config["adopted_retrieval"],
+                    {"difference_B_minus_A": 0.0},
+                    source_demo="m1-demo3",
+                    synthetic_sessions_are_not_real_user_uplift=True,
+                )
+                self.assertTrue(receipt_file.exists())
+                self.assertEqual(len(rec["evidence_sha256"]), 64)
+                self.assertTrue(rec["synthetic_sessions_are_not_real_user_uplift"])
+
+                # Matching adopted_retrieval passes downstream in m3-demo1
+                azure = Mock()
+                azure.query.return_value = ([{"source_id": "s1", "content": "ok"}], [], 1)
+                eval_run = SimpleNamespace(
+                    config={"adopted_retrieval": {"mode": "vector", "size": 128, "depth": 10, "field": "mini_vector"}},
+                    spec={},
+                    dependency=lambda *a: {"shortlisted_checkpoints": [{"output_uri": "a"}, {"output_uri": "b"}]},
+                )
+                azure.c = eval_run.config
+                with patch.object(demos, "Azure", return_value=azure),                      patch.object(demos, "validation", return_value=[{"query_id": "q", "question": "Q", "relevance": {"s1": 3}}]),                      patch.object(demos, "submit", return_value={}) as submit_mock:
+                    demos.model_evaluate(eval_run, 1)
+                submitted_cfg = submit_mock.call_args.args[2]
+                self.assertEqual(submitted_cfg["retrieval_provenance"], "VERIFIED_RETRIEVAL_RECEIPT")
+                self.assertEqual(submitted_cfg["retrieval_decision_receipt"]["evidence_sha256"], rec["evidence_sha256"])
+
+                # Drift between config.local.json adopted_retrieval and receipt fails closed
+                drifted_run = SimpleNamespace(
+                    config={"adopted_retrieval": {"mode": "semantic", "size": 192, "depth": 50, "field": "mini_vector"}},
+                    spec={},
+                    dependency=lambda *a: {"shortlisted_checkpoints": [{"output_uri": "a"}, {"output_uri": "b"}]},
+                )
+                azure.c = drifted_run.config
+                with patch.object(demos, "Azure", return_value=azure), self.assertRaisesRegex(core.Hold, "does not match retained retrieval decision receipt"):
+                    demos.model_evaluate(drifted_run, 1)
+
+                # Tampered evidence_sha256 fails closed
+                tampered = core.read(receipt_file)
+                tampered["evidence_sha256"] = "0" * 64
+                core.write(receipt_file, tampered)
+                azure.c = eval_run.config
+                with patch.object(demos, "Azure", return_value=azure), self.assertRaisesRegex(core.Hold, "receipt hash mismatch"):
+                    demos.model_evaluate(eval_run, 1)
+
+    def test_unbound_isolated_run_records_declared_config_unbound_and_tuned_adopt_updates_receipt(self):
+        with tempfile.TemporaryDirectory() as temp:
+            receipt_file = Path(temp) / ".state" / "retrieval-decision-receipt.json"
+            with patch.object(core, "retrieval_receipt_path", return_value=receipt_file):
+                eval_run = SimpleNamespace(
+                    config={"adopted_retrieval": {"mode": "vector", "size": 128, "depth": 10, "field": "bge_vector"}},
+                    spec={},
+                    dependency=lambda *a: {"shortlisted_checkpoints": [{"output_uri": "a"}, {"output_uri": "b"}]},
+                )
+                azure = Mock()
+                azure.c = eval_run.config
+                azure.query.return_value = ([{"source_id": "s1", "content": "ok"}], [], 1)
+                with patch.object(demos, "Azure", return_value=azure),                      patch.object(demos, "validation", return_value=[{"query_id": "q", "question": "Q", "relevance": {"s1": 3}}]),                      patch.object(demos, "submit", return_value={}) as submit_mock:
+                    demos.model_evaluate(eval_run, 1)
+                self.assertEqual(submit_mock.call_args.args[2]["retrieval_provenance"], "DECLARED_CONFIG_UNBOUND")
+
+                # m2-demo1 ADOPT writes tuned_vector receipt that m3-demo1 verifies
+                emb_run = SimpleNamespace(
+                    state={"run_id": "M2D1-RUN"},
+                    config={"adopted_retrieval": {"mode": "vector", "size": 128, "depth": 10, "field": "tuned_vector"}},
+                    dependency=lambda *a: {"decision": "ADOPT", "checkpoint_artifact": {"job_name": "j1", "output_path": temp}},
+                    previous=lambda n: {"job_name": "j1", "output_path": temp, "result_sha256": "abc"},
+                )
+                with patch.object(demos, "Azure", return_value=azure),                      patch.object(demos, "index_tuned_checkpoint", return_value=Mock()),                      patch.object(demos, "sweep", side_effect=[
+                         {"variants": {"minilm": {"ndcg_at_k": 0.5}, "bge": {"ndcg_at_k": 0.6}}},
+                         {"variants": {"tuned": {"ndcg_at_k": 0.8}}},
+                     ]):
+                    emb_report = demos.embedding_train(emb_run, 3)
+                self.assertEqual(emb_report["decision"], "ADOPT")
+                self.assertEqual(emb_report["retrieval_decision_receipt"]["settings"]["field"], "tuned_vector")
+                verified = core.verify_adopted_retrieval_receipt(emb_run)
+                self.assertEqual(verified["retrieval_provenance"], "VERIFIED_RETRIEVAL_RECEIPT")
 
 if __name__=='__main__':unittest.main()

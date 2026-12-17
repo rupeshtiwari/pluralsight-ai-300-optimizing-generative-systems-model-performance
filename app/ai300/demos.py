@@ -3,7 +3,7 @@ from __future__ import annotations
 import json, math, os, shutil, statistics, time, urllib.parse
 from datetime import datetime,timedelta
 from pathlib import Path
-from .core import ROOT, Hold, require, read, write, jsonl, write_jsonl, digest, object_hash, uid, now, retrieval_metrics, answer_metrics, summarize, assignment, prepare_manual_review, manual_review
+from .core import ROOT, Hold, require, read, write, jsonl, write_jsonl, digest, object_hash, uid, now, retrieval_metrics, answer_metrics, summarize, assignment, prepare_manual_review, manual_review, record_retrieval_decision_receipt, verify_adopted_retrieval_receipt
 from .azure import Azure, resolve_environment, deployment_snapshot, course_endpoint
 from .ml import submit, completed
 from .gates import quality_checks, sample_counts
@@ -123,6 +123,10 @@ def rag_ab(run,n):
     summaries={v:summarize([r for r in outcomes if r['arm']==v]) for v in ('A','B')}
     delta=reviewed['by_variant']['B']['manual_answer_support']-reviewed['by_variant']['A']['manual_answer_support']
     report={'experiment_contract':experiment,'manual_semantic_review':reviewed,'primary_metric':experiment['primary_metric'],'stop_rule':experiment['stop_rule'],'arm_summary':summaries,'assigned_sessions':len(observations['sessions']),'completed_outcomes':len(outcomes),'failed_outcomes':0,'difference_B_minus_A':delta,"uncertainty":f"Not estimated: synthetic sessions cover {len({row['query_id'] for row in observations['sessions']})} distinct questions; repeated questions create correlated outcomes. No inferential confidence interval is justified. Collect independent sessions and more source groups.",'decision':'COLLECT_MORE_EVIDENCE','limitations':'No claim about production users or statistical significance.'}
+    retained_settings=run.config.get('adopted_retrieval') or experiment['variants']['A']
+    receipt=record_retrieval_decision_receipt(run,report['decision'],retained_settings,{'ab_contract_sha256':experiment['sha256'],'difference_B_minus_A':delta,'assigned_sessions':len(observations['sessions']),'distinct_questions':len({row['query_id'] for row in observations['sessions']})},source_demo='m1-demo3',synthetic_sessions_are_not_real_user_uplift=True)
+    report['synthetic_sessions_are_not_real_user_uplift']=True
+    report['retrieval_decision_receipt']=receipt
     report.update(a.track('rag-ab',{'support_delta':delta},run.attempt)); return report
 
 def index_tuned_checkpoint(a,artifact):
@@ -138,6 +142,7 @@ def index_tuned_checkpoint(a,artifact):
 
 def prepare_retrieval(a):
     settings=a.c.get('adopted_retrieval'); require(isinstance(settings,dict) and settings,'Declare the reviewed adopted_retrieval settings in config.local.json.')
+    a.last_retrieval_provenance=verify_adopted_retrieval_receipt(getattr(a,'run',None),config=a.c)
     a.prepare_index(); encoder=None
     if settings.get('field')=='tuned_vector':
         proof=a.run.dependency('m2-demo1',3); require(proof['decision']=='ADOPT','Tuned embedding was not adopted against both baselines.')
@@ -157,7 +162,10 @@ def embedding_train(run,n):
     baseline=sweep(a,{'minilm':{'field':'mini_vector','size':size},'bge':{'field':'bge_vector','size':size}})
     tuned=sweep(a,{'tuned':{'field':'tuned_vector','size':size}},encoder=model)
     beats=all(tuned['variants']['tuned']['ndcg_at_k']>metrics['ndcg_at_k'] for metrics in baseline['variants'].values())
-    return {'decision':'ADOPT' if beats else 'REJECT','selection_metric':'ndcg_at_k','baseline':baseline,'tuned':tuned,'checkpoint_job':artifact['job_name'],'checkpoint_artifact':artifact,'checkpoint_manifest_sha256':artifact['result_sha256'],'query_and_document_encoder_identical':True,'held_out_split':'validation; final test remains unused for selection'}
+    adopted_cfg=run.config.get('adopted_retrieval',{})
+    tuned_settings={'mode':adopted_cfg.get('mode','vector'),'size':size,'depth':adopted_cfg.get('depth',10),'field':'tuned_vector' if beats else adopted_cfg.get('field','mini_vector')}
+    receipt=record_retrieval_decision_receipt(run,'ADOPT' if beats else 'RETAIN_BASELINE',tuned_settings,{'selection_metric':'ndcg_at_k','checkpoint_job':artifact['job_name'],'checkpoint_manifest_sha256':artifact['result_sha256']},source_demo='m2-demo1',synthetic_sessions_are_not_real_user_uplift=True)
+    return {'decision':'ADOPT' if beats else 'REJECT','selection_metric':'ndcg_at_k','baseline':baseline,'tuned':tuned,'checkpoint_job':artifact['job_name'],'checkpoint_artifact':artifact,'checkpoint_manifest_sha256':artifact['result_sha256'],'query_and_document_encoder_identical':True,'held_out_split':'validation; final test remains unused for selection','retrieval_decision_receipt':receipt}
 
 def synthetic_data(run,n):
     a=Azure(run)
@@ -234,7 +242,8 @@ def model_evaluate(run,n):
         settings,encoder=prepare_retrieval(a)
         contexts={q['query_id']:a.query(q,encoder=encoder,**settings)[0] if q['relevance'] else [] for q in validation(domain=False)}
         candidates=selected['shortlisted_checkpoints']; require(len(candidates)==2,'Both shortlisted checkpoints are required.')
-        config={**run.spec,'retrieved_context':contexts,'retrieval_settings':settings,'retrieved_context_sha256':object_hash(contexts)}
+        provenance=verify_adopted_retrieval_receipt(run,config=run.config)
+        config={**run.spec,'retrieved_context':contexts,'retrieval_settings':settings,'retrieved_context_sha256':object_hash(contexts),'retrieval_provenance':provenance['retrieval_provenance'],'retrieval_decision_receipt':provenance.get('receipt')}
         return submit(a,'evaluate',config,adapter=candidates[0]['output_uri'],adapter2=candidates[1]['output_uri'])
     if n==2:
         job=completed(a,run.previous(1)); review_path,_=prepare_manual_review(run,'model-validation',[{**r,'variant':name} for name,value in job['result']['results'].items() for r in value['rows']]); return {**job,'manual_review_path':str(review_path),'failure_rows':{name:[r for r in report['rows'] if not all(r[k] for k in ('correctness','answer_support_proxy','schema_validity'))] for name,report in job['result']['results'].items()}}
@@ -250,7 +259,7 @@ def model_evaluate(run,n):
             if key=='max_regression': continue
             checks[kind+'_'+key]=candidate['by_query_type'][kind][key]>=floor and candidate['by_query_type'][kind][key]>=base['by_query_type'][kind][key]-gates['max_regression']
     checks.update(quality_checks([r for r in reviewed['rows'] if r['variant']==winner],gates,run.spec.get('minimum_by_query_type',{}),[r for r in reviewed['rows'] if r['variant']=='base']))
-    return {'manual_semantic_review':reviewed,'automatic_proxy_use':'diagnostics only; never acceptance','decision':'PASS' if all(checks.values()) else 'REJECT','gate_checks':checks,'base':base,'candidate':candidate,'selected_job':selected['selected_job'],'selected_output_path':selected['output_path'],'selected_output_uri':selected['output_uri'],'selected_result':selected['result'],'evaluation_job':report['job_name'],'evaluation_hash':report['result_sha256'],'validation_hash':report['result']['validation_sha256'],'config':report['result']['config']}
+    return {'manual_semantic_review':reviewed,'automatic_proxy_use':'diagnostics only; never acceptance','decision':'PASS' if all(checks.values()) else 'REJECT','gate_checks':checks,'base':base,'candidate':candidate,'selected_job':selected['selected_job'],'selected_output_path':selected['output_path'],'selected_output_uri':selected['output_uri'],'selected_result':selected['result'],'evaluation_job':report['job_name'],'evaluation_hash':report['result_sha256'],'validation_hash':report['result']['validation_sha256'],'config':report['result']['config'],'retrieval_provenance':report['result']['config'].get('retrieval_provenance','DECLARED_CONFIG_UNBOUND'),'retrieval_decision_receipt':report['result']['config'].get('retrieval_decision_receipt')}
 
 
 def model_deploy(run,n):

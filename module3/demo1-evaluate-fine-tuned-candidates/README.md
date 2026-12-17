@@ -44,14 +44,14 @@ flowchart LR
   S1 --> S2 --> S3 --> S4
 ```
 
-## Your steps
+## Optional Offline Preview Walkthrough (Sample Reports — No Azure Needed)
 
-| Step | Script | Files, Functions & Sample Report Verified |
+| Preview | Script | Files, Functions & Sample Report Verified |
 |---|---|---|
-| Step 1 | `./steps/01-inspect-eval-gates-config.sh` | `app/configs/m3-demo1.json` (`gates`, `minimum_by_query_type`, `max_new_tokens`) |
-| Step 2 | `./steps/02-inspect-evaluate-job-and-quality-checks.sh` | `app/jobs/evaluate.py` (`retrieved_context_sha256`), `app/ai300/gates.py` (`quality_checks`), `app/ai300/demos.py` (`model_evaluate`) |
-| Step 3 | `./steps/03-run-offline-preflight-and-candidates.sh` | `preflight_check.sh --offline` & `app/docs/sample-reports/m3-demo1-azure-report.json` (`candidates`) |
-| Step 4 | `./steps/04-verify-registration-decision.sh` | `app/docs/sample-reports/m3-demo1-azure-report.json` (`decision`) |
+| Preview 1 | `./steps/01-inspect-eval-gates-config.sh` | `app/configs/m3-demo1.json` (`gates`, `minimum_by_query_type`, `max_new_tokens`) |
+| Preview 2 | `./steps/02-inspect-evaluate-job-and-quality-checks.sh` | `app/jobs/evaluate.py` (`retrieved_context_sha256`), `app/ai300/gates.py` (`quality_checks`), `app/ai300/demos.py` (`model_evaluate`) |
+| Preview 3 | `./steps/03-run-offline-preflight-and-candidates.sh` | `preflight_check.sh --offline` & `app/docs/sample-reports/m3-demo1-azure-report.json` (`candidates`) |
+| Preview 4 | `./steps/04-verify-registration-decision.sh` | `app/docs/sample-reports/m3-demo1-azure-report.json` (`decision`) |
 
 ---
 
@@ -104,7 +104,7 @@ To run the supplied complete source instead of authoring the function, restore t
 
 ```bash
 git restore --source=origin/m3-demo1-after -- app/ai300/demos.py
-python scripts/check_source.py
+python3 app/scripts/check_source.py
 ```
 
 This restore replaces local edits to that file; commit your work first. [All before/after branches](../../app/docs/exercise-branches.md) explains safe switching and dependency evidence.
@@ -140,7 +140,7 @@ Open `app/ai300/demos.py:model_evaluate` in VS Code (file and named function). R
 | [Step 2](#step-2) | Inspect the completed job in MLflow, comparing task correctness, answer support, and schema validity by query type and reading concrete failures |
 | [Step 3](#step-3) | Select the candidate against the validation gates and record the job, dataset, configuration, and per-example results |
 
-## Numbered Steps
+## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
 

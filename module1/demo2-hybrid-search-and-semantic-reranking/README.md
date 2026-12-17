@@ -44,14 +44,14 @@ flowchart LR
   S1 --> S2 --> S3 --> S4
 ```
 
-## Your steps
+## Optional Offline Preview Walkthrough (Sample Reports — No Azure Needed)
 
-| Step | Script | Files, Functions & Sample Report Verified |
+| Preview | Script | Files, Functions & Sample Report Verified |
 |---|---|---|
-| Step 1 | `./steps/01-inspect-hybrid-config.sh` | `app/configs/m1-demo2.json` (`semantic_candidates`, `latency_budget_ms`, `policy_filter`), `app/ai300/azure.py` |
-| Step 2 | `./steps/02-inspect-rerank-and-regression-guard.sh` | `app/ai300/demos.py` (`hybrid_search`, `by_query_type`, `RETAIN_BASELINE`), `app/ai300/core.py` (`retrieval_metrics`) |
-| Step 3 | `./steps/03-run-offline-preflight-and-scores.sh` | `preflight_check.sh --offline` & `app/docs/sample-reports/m1-demo2-azure-report.json` (`scores`) |
-| Step 4 | `./steps/04-verify-comparison-and-decision.sh` | `app/docs/sample-reports/m1-demo2-azure-report.json` (`comparison`, `decision`) |
+| Preview 1 | `./steps/01-inspect-hybrid-config.sh` | `app/configs/m1-demo2.json` (`semantic_candidates`, `latency_budget_ms`, `policy_filter`), `app/ai300/azure.py` |
+| Preview 2 | `./steps/02-inspect-rerank-and-regression-guard.sh` | `app/ai300/demos.py` (`hybrid_search`, `by_query_type`, `RETAIN_BASELINE`), `app/ai300/core.py` (`retrieval_metrics`) |
+| Preview 3 | `./steps/03-run-offline-preflight-and-scores.sh` | `preflight_check.sh --offline` & `app/docs/sample-reports/m1-demo2-azure-report.json` (`scores`) |
+| Preview 4 | `./steps/04-verify-comparison-and-decision.sh` | `app/docs/sample-reports/m1-demo2-azure-report.json` (`comparison`, `decision`) |
 
 ---
 
@@ -100,7 +100,7 @@ To run the supplied complete source instead of authoring the function, restore t
 
 ```bash
 git restore --source=origin/m1-demo2-after -- app/ai300/demos.py
-python scripts/check_source.py
+python3 app/scripts/check_source.py
 ```
 
 This restore replaces local edits to that file; commit your work first. [All before/after branches](../../app/docs/exercise-branches.md) explains safe switching and dependency evidence.
@@ -126,7 +126,7 @@ Open `app/ai300/demos.py:hybrid_search` in VS Code (file and named function). Re
 | [Step 2](#step-2) | Vary vector weight and candidate depth, then enable semantic reranking with 50 vector candidates and inspect search and reranker scores separately |
 | [Step 3](#step-3) | Compare exact-identifier and paraphrased questions on the same validation set; accept a relevance gain only when no query type regresses |
 
-## Numbered Steps
+## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
 

@@ -240,7 +240,7 @@
       "steps": [
         {
           "n": 1,
-          "title": "Run the Python experiment runner against two configurations of the same Azure AI Search index and the same gpt-5.4-mini deployment in Microsoft Foundry, holding the prompt and generation settings fixed",
+          "title": "Run the Python experiment runner against two configurations of the same Azure AI Search index and the same Microsoft Foundry deployment (gpt-5.6-luna per outline / gpt-5.4-mini live regional default), holding the prompt and generation settings fixed",
           "command": "./module1/demo3-evaluate-rag-variants/scripts/lab-step.sh 1",
           "source": "app/ai300/demos.py:rag_ab",
           "expected_fields": [
@@ -426,7 +426,7 @@
       "steps": [
         {
           "n": 1,
-          "title": "Call the gpt-5.4-mini deployment in Microsoft Foundry to generate support-response examples from training-source documents, logging source, prompt, and generator versions",
+          "title": "Call the Microsoft Foundry deployment (gpt-5.6-luna per outline / gpt-5.4-mini live regional default) to generate support-response examples from training-source documents, logging source, prompt, and generator versions",
           "command": "./module2/demo2-generate-and-version-synthetic-data/scripts/lab-step.sh 1",
           "source": "app/ai300/demos.py:synthetic_data",
           "expected_fields": [
@@ -1097,5 +1097,32 @@
     "final_workload": "candidate and frozen baseline; genuine CPU/memory evidence required",
     "monitor_alert": "configured in preparation; demo GET inspection only",
     "azure_execution": "NOT RUN"
+  },
+  "approved_outline_sha256": "9fc9bdcce603b9fbd1dd84de87442b6e20cffb7325dcad6f185a85943a11b71a",
+  "approved_outline_paragraph_sha256": "2cde82c861fb64367cba3e69d6a99778900bf5bec079518e4a0166f8786ff47b",
+  "outline_substitutions": [
+    {
+      "outline_model": "gpt-5.6-luna",
+      "outline_version": "2026-07-09",
+      "active_model": "gpt-5.4-mini",
+      "active_version": "2026-03-17",
+      "config_keys": [
+        "foundry_deployment",
+        "foundry_model",
+        "foundry_version"
+      ],
+      "outline_clause": "P047: called by deployment name so learners can move to a newer model version without code changes",
+      "reason": "gpt-5.6-luna (2026-07-09) is not currently available in standard Microsoft Foundry regions; gpt-5.4-mini (2026-03-17) is used as the live GA deployment via foundry_deployment without Python code changes."
+    }
+  ],
+  "validation_policy": {
+    "github_actions_workflows": false,
+    "ci_cost_usd": 0,
+    "required_local_commands": [
+      "./preflight-check --all",
+      "python3 app/scripts/check_all.py",
+      "python3 app/scripts/check_source.py"
+    ],
+    "notes": "Zero .github/workflows ($0 GitHub CI Law). All contract, branch, and offline unit checks run locally via ./preflight-check --all and python3 app/scripts/check_all.py."
   }
 }

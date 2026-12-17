@@ -31,22 +31,22 @@ Commit your own edits before switching. Run `git status --short` first; stop and
 ```bash
 git fetch origin
 git switch m1-demo1-before
-python scripts/check_source.py
+python3 app/scripts/check_source.py
 ```
 
-The starter check validates compilation, contracts, data splits, all eleven offline preflights and starter/cleanup guards. It explicitly reports that completed-solution tests are NOT RUN. Open `ai300/demos.py` in VS Code, find `retrieval_chunks`, and replace its placeholder with the implementation described by the three numbered learner steps. Keep function signatures, shared helpers and the evidence interfaces unchanged.
+The starter check validates compilation, contracts, data splits, all eleven offline preflights and starter/cleanup guards. It explicitly reports that completed-solution tests are NOT RUN. Open `app/ai300/demos.py` in VS Code, find `retrieval_chunks`, and replace its placeholder with the implementation described by the three numbered learner steps. Keep function signatures, shared helpers and the evidence interfaces unchanged.
 
 Compare with the solution without changing your work:
 
 ```bash
-git diff HEAD origin/m1-demo1-after -- ai300/demos.py
+git diff HEAD origin/m1-demo1-after -- app/ai300/demos.py
 ```
 
 To use the supplied solution, first commit your edits, then restore only the solution file:
 
 ```bash
-git restore --source=origin/m1-demo1-after -- ai300/demos.py
-python scripts/check_source.py
+git restore --source=origin/m1-demo1-after -- app/ai300/demos.py
+python3 app/scripts/check_source.py
 ```
 
 The restore replaces local edits to this file. The checker now runs the full completed-source test suite. A removed placeholder alone does not prove correct implementation; the full tests and actual live steps remain required.
@@ -59,7 +59,7 @@ From a clean working tree:
 git switch main
 git pull --ff-only origin main
 # Or: git switch m1-demo1-after
-python scripts/check_source.py
+python3 app/scripts/check_source.py
 ```
 
 Complete the shared setup and local configuration, then run:
@@ -83,4 +83,4 @@ The evidence manifest conservatively hashes the complete engine and source set, 
 
 Merge updated main into each existing branch normally and preserve its exercise state. Never reset a before branch to main or fill its placeholder merely to make solution tests pass. Each `exercise-state.json` records its demo, omitted function, reviewed main SHA and completed-function hash. Main/after omit this starter-state file. `scripts/exercise_branches.py` prepares an offline starter package from an exact source commit; it does not push branches or contact Azure.
 
-Main and after share the full solution. Different before branches omit different functions; they are not eleven aliases for main. Hosted source CI runs on main; starter/source checks are also runnable locally and through the existing manual workflow. No source check establishes Azure runtime, model quality or recorded-media readiness.
+Main and after share the full solution. Different before branches omit different functions; they are not eleven aliases for main. All source, contract, branch, and offline unit checks run locally via `./preflight-check --all`, `python3 app/scripts/check_all.py`, and `python3 app/scripts/check_source.py` (zero `.github/workflows`). No source check establishes Azure runtime, model quality or recorded-media readiness.

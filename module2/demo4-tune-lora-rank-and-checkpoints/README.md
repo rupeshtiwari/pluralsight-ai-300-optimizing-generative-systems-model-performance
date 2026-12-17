@@ -45,14 +45,14 @@ flowchart LR
   S1 --> S2 --> S3 --> S4
 ```
 
-## Your steps
+## Optional Offline Preview Walkthrough (Sample Reports — No Azure Needed)
 
-| Step | Script | Files, Functions & Sample Report Verified |
+| Preview | Script | Files, Functions & Sample Report Verified |
 |---|---|---|
-| Step 1 | `./steps/01-inspect-rank-sweep-config.sh` | `app/configs/m2-demo4.json` (`rank`), `app/ai300/demos.py` (`lora_select`) |
-| Step 2 | `./steps/02-inspect-checkpoint-lineage.sh` | `app/jobs/train_lora.py` (`result.json`, `data_sha256`, `validation_sha256`) |
-| Step 3 | `./steps/03-run-offline-preflight-and-rank-runs.sh` | `preflight_check.sh --offline` & `app/docs/sample-reports/m2-demo4-azure-report.json` (`runs`) |
-| Step 4 | `./steps/04-verify-shortlist-decision.sh` | `app/docs/sample-reports/m2-demo4-azure-report.json` (`decision`) |
+| Preview 1 | `./steps/01-inspect-rank-sweep-config.sh` | `app/configs/m2-demo4.json` (`rank`), `app/ai300/demos.py` (`lora_select`) |
+| Preview 2 | `./steps/02-inspect-checkpoint-lineage.sh` | `app/jobs/train_lora.py` (`result.json`, `data_sha256`, `validation_sha256`) |
+| Preview 3 | `./steps/03-run-offline-preflight-and-rank-runs.sh` | `preflight_check.sh --offline` & `app/docs/sample-reports/m2-demo4-azure-report.json` (`runs`) |
+| Preview 4 | `./steps/04-verify-shortlist-decision.sh` | `app/docs/sample-reports/m2-demo4-azure-report.json` (`decision`) |
 
 ---
 
@@ -104,7 +104,7 @@ To run the supplied complete source instead of authoring the function, restore t
 
 ```bash
 git restore --source=origin/m2-demo4-after -- app/ai300/demos.py
-python scripts/check_source.py
+python3 app/scripts/check_source.py
 ```
 
 This restore replaces local edits to that file; commit your work first. [All before/after branches](../../app/docs/exercise-branches.md) explains safe switching and dependency evidence.
@@ -139,7 +139,7 @@ Open `app/ai300/demos.py:lora_select` in VS Code (file and named function). Rela
 | [Step 2](#step-2) | Compare both completed runs in MLflow using validation loss, elapsed time, and task outputs, and judge whether the higher rank earns its extra CPU cost |
 | [Step 3](#step-3) | Shortlist the best checkpoint from each run by validation loss, then save each adapter with the exact base-model revision, tokenizer, data, and environment versions |
 
-## Numbered Steps
+## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
 

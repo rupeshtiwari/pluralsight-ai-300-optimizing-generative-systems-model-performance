@@ -12,8 +12,8 @@ Clone the repository and complete the shared setup. It covers Python3.12.16, the
 git clone https://github.com/rupeshtiwari/pluralsight-ai-300-optimizing-generative-systems-model-performance.git
 cd pluralsight-ai-300-optimizing-generative-systems-model-performance
 # Follow setup/README.md to create/activate .venv and install the platform-specific CPU dependencies.
-cp config.example.json config.local.json
-python -m ai300.setup plan
+cp app/config.example.json config.local.json
+PYTHONPATH=app python3 -m ai300.setup plan
 ```
 
 Open `config.local.json` in VS Code. Use actual resource IDs, immutable model commits, reviewed retrieval settings, and the completed dependency run folders. `plan` is read-only and does not provision Azure resources. Environment registration, model freezing and baseline creation are explicit setup actions in the shared setup guide.
@@ -21,7 +21,7 @@ Open `config.local.json` in VS Code. Use actual resource IDs, immutable model co
 ## 2. Check the Source Without Azure
 
 ```bash
-python scripts/check_source.py
+python3 app/scripts/check_source.py
 ```
 
 The all-demo check validates every declared specification and invokes all eleven offline preflights. These source checks do not establish model downloads, environment builds, cloud permissions, costs or runtime success.

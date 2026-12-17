@@ -43,15 +43,15 @@ flowchart LR
   S1 --> S2 --> S3 --> S4
 ```
 
-## Your steps
+## Optional Offline Preview Walkthrough (Sample Reports — No Azure Needed)
 
-| Step | Script | Files, Functions & Sample Report Verified |
+| Preview | Script | Files, Functions & Sample Report Verified |
 |---|---|---|
-| Step 1 | `./steps/01-inspect-chunk-and-filter-config.sh` | `app/configs/m1-demo1.json` (`chunk_sizes`, `latency_budget_ms`), `app/ai300/azure.py` (`policy_filter`, `encode`, `rejected`) |
-| Step 2 | `./steps/02-inspect-cosine-and-boundary-checks.sh` | `app/ai300/core.py` (`cosine_from_score`, `boundary_failure`), `app/ai300/demos.py` (`retrieval_chunks`, `cutoff`, `latency_budget_ms`) |
-| Step 3 | `./steps/03-read-chunk-sweep-recall.sh` | `app/docs/sample-reports/m1-demo1-azure-report.json` (`chunk_sweep`) + offline preflight |
-| Step 4 | `./steps/04-read-cutoff-sweep-evidence.sh` | `app/docs/sample-reports/m1-demo1-azure-report.json` (`cutoff_sweep`) |
-| Step 5 | `./steps/05-verify-latency-budget-selection.sh` | `app/docs/sample-reports/m1-demo1-azure-report.json` (`decision`) |
+| Preview 1 | `./steps/01-inspect-chunk-and-filter-config.sh` | `app/configs/m1-demo1.json` (`chunk_sizes`, `latency_budget_ms`), `app/ai300/azure.py` (`policy_filter`, `encode`, `rejected`) |
+| Preview 2 | `./steps/02-inspect-cosine-and-boundary-checks.sh` | `app/ai300/core.py` (`cosine_from_score`, `boundary_failure`), `app/ai300/demos.py` (`retrieval_chunks`, `cutoff`, `latency_budget_ms`) |
+| Preview 3 | `./steps/03-read-chunk-sweep-recall.sh` | `app/docs/sample-reports/m1-demo1-azure-report.json` (`chunk_sweep`) + offline preflight |
+| Preview 4 | `./steps/04-read-cutoff-sweep-evidence.sh` | `app/docs/sample-reports/m1-demo1-azure-report.json` (`cutoff_sweep`) |
+| Preview 5 | `./steps/05-verify-latency-budget-selection.sh` | `app/docs/sample-reports/m1-demo1-azure-report.json` (`decision`) |
 
 ---
 
@@ -100,7 +100,7 @@ To run the supplied complete source instead of authoring the function, restore t
 
 ```bash
 git restore --source=origin/m1-demo1-after -- app/ai300/demos.py
-python scripts/check_source.py
+python3 app/scripts/check_source.py
 ```
 
 This restore replaces local edits to that file; commit your work first. [All before/after branches](../../app/docs/exercise-branches.md) explains safe switching and dependency evidence.
@@ -126,7 +126,7 @@ Open `app/ai300/demos.py:retrieval_chunks` in VS Code (file and named function).
 | [Step 2](#step-2) | Vary vector candidate depth, convert single-vector query scores back to cosine similarity in the Python client, and apply a cutoff; inspect retained and rejected results |
 | [Step 3](#step-3) | Compare Recall@k, boundary failures, and latency while changing one control at a time; keep the configuration with the best recall within the latency budget |
 
-## Numbered Steps
+## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
 

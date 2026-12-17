@@ -104,7 +104,7 @@ def main():
                 result['runtime']='NOT RUN: exact installed versions checked; integration remains unverified'
             if args.live:
                 from .preflight import live_checks
-                result=live_checks(args.demo,read(ROOT/'config.local.json'))
+                result=live_checks(args.demo,read(config_path()))
             print(json.dumps(result,indent=2)); return 0
         if args.action!='down':
             require_implementation(args.demo)

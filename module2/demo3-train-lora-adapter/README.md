@@ -45,14 +45,14 @@ flowchart LR
   S1 --> S2 --> S3 --> S4
 ```
 
-## Your steps
+## Optional Offline Preview Walkthrough (Sample Reports — No Azure Needed)
 
-| Step | Script | Files, Functions & Sample Report Verified |
+| Preview | Script | Files, Functions & Sample Report Verified |
 |---|---|---|
-| Step 1 | `./steps/01-inspect-lora-config.sh` | `app/configs/m2-demo3.json` (`rank`, `target_modules`, `max_length`, `batch_size`) |
-| Step 2 | `./steps/02-inspect-response-only-masking-and-lora-job.sh` | `app/jobs/common.py` (`response_features`), `app/jobs/train_lora.py`, `app/ai300/demos.py` (`lora_train`) |
-| Step 3 | `./steps/03-run-offline-preflight-and-mlflow-loss.sh` | `preflight_check.sh --offline` & `app/docs/sample-reports/m2-demo3-azure-report.json` (`lora`, `mlflow`) |
-| Step 4 | `./steps/04-verify-shortlist-decision.sh` | `app/docs/sample-reports/m2-demo3-azure-report.json` (`decision`) |
+| Preview 1 | `./steps/01-inspect-lora-config.sh` | `app/configs/m2-demo3.json` (`rank`, `target_modules`, `max_length`, `batch_size`) |
+| Preview 2 | `./steps/02-inspect-response-only-masking-and-lora-job.sh` | `app/jobs/common.py` (`response_features`), `app/jobs/train_lora.py`, `app/ai300/demos.py` (`lora_train`) |
+| Preview 3 | `./steps/03-run-offline-preflight-and-mlflow-loss.sh` | `preflight_check.sh --offline` & `app/docs/sample-reports/m2-demo3-azure-report.json` (`lora`, `mlflow`) |
+| Preview 4 | `./steps/04-verify-shortlist-decision.sh` | `app/docs/sample-reports/m2-demo3-azure-report.json` (`decision`) |
 
 ---
 
@@ -104,7 +104,7 @@ To run the supplied complete source instead of authoring the function, restore t
 
 ```bash
 git restore --source=origin/m2-demo3-after -- app/ai300/demos.py
-python scripts/check_source.py
+python3 app/scripts/check_source.py
 ```
 
 This restore replaces local edits to that file; commit your work first. [All before/after branches](../../app/docs/exercise-branches.md) explains safe switching and dependency evidence.
@@ -138,7 +138,7 @@ Open `app/ai300/demos.py:lora_train` in VS Code (file and named function). Relat
 | [Step 2](#step-2) | Submit the CPU command job, then track training and validation loss for the completed run in Azure ML through MLflow |
 | [Step 3](#step-3) | Diagnose divergence between training and validation loss, then inspect base and adapted validation responses for memorization and task errors before further tuning |
 
-## Numbered Steps
+## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
 
