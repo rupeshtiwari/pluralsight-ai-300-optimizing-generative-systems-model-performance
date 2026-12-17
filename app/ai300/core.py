@@ -115,6 +115,8 @@ class Run:
     def __init__(self, demo, create=False, cleanup_only=False):
         self.demo=demo; pointer=ROOT/'.state'/f'{demo}.json'
         if create:
+            if demo in DOWNSTREAM_RETRIEVAL_DEMOS and retrieval_receipt_path().is_file():
+                propagate_verified_retrieval_to_config()
             self.path=ROOT/'evidence'/demo/uid(); self.path.mkdir(parents=True,exist_ok=False)
             self.state={'demo':demo,'run_id':self.path.name,'started_at':now(),'steps':{},'resources':{}}
             write(self.path/'manifest.json',{'kind':'LIVE_AZURE_RUN_NOT_YET_EXECUTED','source_hashes':source_hashes(),'config_sha256':digest(config_path()),'created_at':now()})
@@ -139,7 +141,12 @@ class Run:
         write(report_path,report); self.state['steps'][str(n)]={'report':str(report_path),'sha256':digest(report_path)}; self.save()
         if isinstance(report.get('retrieval_decision_receipt'),dict) and n==3 and self.demo in ('m1-demo3','m2-demo1'):
             rec=report['retrieval_decision_receipt']
-            rebind_receipt_source_report(rec,report_path)
+            rebound=rebind_receipt_source_report(rec,report_path)
+            propagated=propagate_verified_retrieval_to_config()
+            report['retrieval_decision_receipt']={**rebound,'propagated_to_config':bool(propagated)}
+            report['artifact_hashes']=artifact_hashes(report)
+            write(report_path,report); self.state['steps'][str(n)]={'report':str(report_path),'sha256':digest(report_path)}; self.save()
+            rebind_receipt_source_report(report['retrieval_decision_receipt'],report_path)
         log_file=append_command_log(self.demo,self.state['run_id'],f'ai300.cli --demo {self.demo} step {n}',json.dumps(report,indent=2,default=str),0)
         if os.getenv('AI300_JSON_OUTPUT')=='1':
             print(json.dumps(report,indent=2,default=str)); print('Report:',self.attempt/'report.json')
@@ -258,6 +265,9 @@ def index_layout_version(config,spec):
     return object_hash({'corpus':jsonl(ROOT/'data/corpus.jsonl'),'chunk_sizes':spec.get('chunk_sizes',[64,128,192]),'overlap_tokens':spec.get('overlap_tokens',16),'encoder_revisions':{name:config['model_revisions'][name] for name in ('sentence-transformers/all-MiniLM-L6-v2','BAAI/bge-small-en-v1.5')}})
 
 
+DOWNSTREAM_RETRIEVAL_DEMOS = ("m2-demo1", "m3-demo1", "m3-demo3", "m3-demo4")
+
+
 def retrieval_receipt_path():
     return ROOT / ".state" / "retrieval-decision-receipt.json"
 
@@ -271,7 +281,7 @@ def normalize_retrieval_settings(settings):
     weight = float(weight) if weight is not None else 1.0
     return {
         "mode": settings.get("mode", "vector"),
-        "size": int(settings.get("size", 128)),
+        "size": int(settings.get("size", 64)),
         "depth": int(settings.get("depth", 10)),
         "field": settings.get("field", "mini_vector"),
         "cutoff": cutoff,
@@ -428,6 +438,69 @@ def record_retrieval_decision_receipt(
     path = retrieval_receipt_path()
     write(path, receipt)
     return {**receipt, "receipt_path": str(path)}
+
+
+def read_verified_retrieval_receipt():
+    path = retrieval_receipt_path()
+    require(
+        path.is_file(),
+        "Missing measured upstream retrieval decision receipt (.state/retrieval-decision-receipt.json).",
+    )
+    receipt = read(path)
+    require(
+        receipt.get("decision")
+        in ("ADOPT", "RETAIN_BASELINE", "COLLECT_MORE_EVIDENCE"),
+        "Retrieval decision receipt has invalid decision.",
+    )
+    rpath = receipt.get("source_report_path")
+    rsha = receipt.get("source_report_sha256")
+    require(
+        isinstance(rpath, str) and bool(rpath) and Path(rpath).is_file(),
+        "Retrieval decision receipt references a missing or stale upstream source_report_path.",
+    )
+    require(
+        digest(rpath) == rsha,
+        "Upstream retrieval source_report_sha256 changed or is stale; rerun upstream retrieval proof.",
+    )
+    expected_hash = object_hash(
+        _receipt_digest_input(
+            schema_version=receipt.get("schema_version", 2),
+            source_demo=receipt.get("source_demo"),
+            run_id=receipt.get("run_id"),
+            source_run_id=receipt.get("source_run_id", receipt.get("run_id")),
+            source_report_path=rpath,
+            source_report_sha256=rsha,
+            decision=receipt.get("decision"),
+            settings=receipt.get("settings"),
+            tuned_checkpoint_id=receipt.get("tuned_checkpoint_id"),
+            baseline_receipt_sha256=receipt.get("baseline_receipt_sha256"),
+            field_transition=receipt.get("field_transition"),
+            synthetic_sessions_are_not_real_user_uplift=receipt.get(
+                "synthetic_sessions_are_not_real_user_uplift", True
+            ),
+            evidence=receipt.get("evidence", {}),
+        )
+    )
+    require(
+        receipt.get("evidence_sha256") == expected_hash,
+        "Retrieval decision receipt hash mismatch; start a fresh retrieval run.",
+    )
+    return {**receipt, "receipt_path": str(path)}
+
+
+def propagate_verified_retrieval_to_config(target_config_path=None):
+    if not retrieval_receipt_path().is_file():
+        return None
+    verified = read_verified_retrieval_receipt()
+    propagated = normalize_retrieval_settings(verified.get("settings"))
+    cfg_file = Path(target_config_path) if target_config_path is not None else config_path()
+    if cfg_file.is_file():
+        cfg = read(cfg_file)
+        if isinstance(cfg, dict):
+            current = cfg.get("adopted_retrieval")
+            if not isinstance(current, dict) or normalize_retrieval_settings(current) != propagated or current != propagated:
+                write(cfg_file, {**cfg, "adopted_retrieval": propagated})
+    return propagated
 
 
 def verify_adopted_retrieval_receipt(

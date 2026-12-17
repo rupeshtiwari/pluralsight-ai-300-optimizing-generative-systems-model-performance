@@ -134,6 +134,10 @@ Open `app/ai300/demos.py:embedding_train` in VS Code (file and named function). 
 | Step 2 | `./module2/demo1-fine-tune-domain-embeddings/scripts/lab-step.sh 2` | TO1 · EO1b (checkpoint lineage verification) | Verifies completed job code, environment, and data versions and selects the best validation checkpoint. |
 | Step 3 | `./module2/demo1-fine-tune-domain-embeddings/scripts/lab-step.sh 3` | TO1 · EO1b (held-out tuned vs baseline gate) | Indexes tuned_vector with identical query/document encoder and adopts only if it beats both MiniLM and base BGE. |
 
+### Automatic Retrieval Configuration Handoff (`M1-D3` → `M2-D1` → Module 3)
+
+`M2-D1` automatically inherits the verified `M1-D3` retrieval receipt settings (`mode: "vector"`, `size: 64`, `depth: 10`, `policy_filter: "all"`) in `config.local.json` (`adopted_retrieval`) during `lab-up.sh` so `mini_vector`, `bge_vector`, and `tuned_vector` are compared at identical chunk size `64`. When Step 3 finishes, it records the hash-chained `m2-demo1` receipt (`baseline_receipt_sha256` linked to `M1-D3`) and **automatically propagates** the verified field selection (`field: "tuned_vector"` on `ADOPT`, or baseline field on `REJECT`) into `config.local.json` for `M3-D1`, `M3-D3`, and `M3-D4`.
+
 ## Timing & Off-Camera Workload Choreography
 
 - **Clip Budget & Scope:** This demo keeps its approved **3 numbered live steps** inside the planned clip budget while preserving real Azure ML CPU job completion.

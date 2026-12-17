@@ -3,7 +3,7 @@ from __future__ import annotations
 import json, math, os, shutil, statistics, time, urllib.parse
 from datetime import datetime,timedelta
 from pathlib import Path
-from .core import ROOT, Hold, require, read, write, jsonl, write_jsonl, digest, object_hash, uid, now, retrieval_metrics, answer_metrics, summarize, assignment, prepare_manual_review, manual_review, normalize_retrieval_settings, retrieval_receipt_path, record_retrieval_decision_receipt, verify_adopted_retrieval_receipt
+from .core import ROOT, Hold, require, read, write, jsonl, write_jsonl, digest, object_hash, uid, now, retrieval_metrics, answer_metrics, summarize, assignment, prepare_manual_review, manual_review, normalize_retrieval_settings, retrieval_receipt_path, read_verified_retrieval_receipt, record_retrieval_decision_receipt, verify_adopted_retrieval_receipt
 from .azure import Azure, resolve_environment, deployment_snapshot, course_endpoint
 from .ml import submit, completed
 from .gates import quality_checks, sample_counts
@@ -159,7 +159,11 @@ def index_tuned_checkpoint(a,artifact):
     return model
 
 def prepare_retrieval(a):
-    raw_settings=a.c.get('adopted_retrieval'); require(isinstance(raw_settings,dict) and raw_settings,'Declare the reviewed adopted_retrieval settings in config.local.json.')
+    raw_settings=a.c.get('adopted_retrieval')
+    if (not isinstance(raw_settings,dict) or not raw_settings) and retrieval_receipt_path().is_file():
+        raw_settings=normalize_retrieval_settings(read_verified_retrieval_receipt().get('settings'))
+        a.c['adopted_retrieval']=raw_settings
+    require(isinstance(raw_settings,dict) and raw_settings,'Declare the reviewed adopted_retrieval settings in config.local.json.')
     settings=normalize_retrieval_settings(raw_settings)
     expected_checkpoint_id=None
     proof=None
@@ -181,7 +185,11 @@ def embedding_train(run,n):
     a=Azure(run)
     if n==1: return submit(a,'train_embedding',run.spec)
     if n==2: return completed(a,run.previous(1))
-    intended=normalize_retrieval_settings(run.config.get('adopted_retrieval'))
+    raw_intended=run.config.get('adopted_retrieval')
+    if (not isinstance(raw_intended,dict) or not raw_intended) and retrieval_receipt_path().is_file():
+        raw_intended=normalize_retrieval_settings(read_verified_retrieval_receipt().get('settings'))
+        run.config['adopted_retrieval']=raw_intended
+    intended=normalize_retrieval_settings(raw_intended)
     require(intended['mode']!='keyword','Embedding comparison requires a vector-enabled mode (vector, hybrid, or semantic), not keyword-only.')
     prior_receipt_sha=None
     baseline_field='mini_vector'

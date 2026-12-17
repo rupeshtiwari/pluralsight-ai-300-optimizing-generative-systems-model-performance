@@ -372,4 +372,146 @@ class RetrievalDecisionContractTests(unittest.TestCase):
             az2.generate("Q", [])
 
 
+    def test_m1_d3_to_m2_d1_to_m3_d1_auto_propagates_verified_size_64_handoff(self):
+        cfg_example = core.read(core.ROOT / "config.example.json")
+        self.assertEqual(cfg_example["adopted_retrieval"]["size"], 64)
+        self.assertEqual(cfg_example["adopted_retrieval"]["mode"], "vector")
+        self.assertEqual(cfg_example["adopted_retrieval"]["depth"], 10)
+        self.assertEqual(cfg_example["adopted_retrieval"]["field"], "mini_vector")
+        self.assertEqual(core.normalize_retrieval_settings({})["size"], 64)
+
+        for initial_size in (64, 128):
+            with self.subTest(initial_size=initial_size), tempfile.TemporaryDirectory() as temp:
+                troot = Path(temp)
+                cfg_file = troot / "config.local.json"
+                receipt_file = troot / ".state" / "retrieval-decision-receipt.json"
+                base_cfg = copy.deepcopy(cfg_example)
+                for k in list(base_cfg):
+                    if isinstance(base_cfg[k], str) and "REPLACE" in base_cfg[k]:
+                        base_cfg[k] = "offline-val"
+                base_cfg["model_revisions"] = {m: "b" * 40 for m in base_cfg["model_revisions"]}
+                base_cfg["adopted_retrieval"]["size"] = initial_size
+                core.write(cfg_file, base_cfg)
+
+                fake_hashes = {"synthetic": "hash-v1"}
+                with (
+                    patch.object(core, "config_path", return_value=cfg_file),
+                    patch.object(core, "retrieval_receipt_path", return_value=receipt_file),
+                    patch.object(core, "source_hashes", return_value=fake_hashes),
+                    patch.object(core, "evidence_root", return_value=troot / "evidence") if hasattr(core, "evidence_root") else patch.object(core, "append_command_log", return_value=troot / "cmd.log"),
+                ):
+                    # Redirect evidence + .state pointer under temp dir so repo tree stays clean
+                    import shutil
+                    (troot / "configs").mkdir(exist_ok=True)
+                    for cfile in (Path(__file__).resolve().parents[1] / "configs").glob("*.json"):
+                        (troot / "configs" / cfile.name).write_text(cfile.read_text())
+                    if not (troot / "data").exists():
+                        shutil.copytree(Path(__file__).resolve().parents[1] / "data", troot / "data")
+                    with patch.object(core, "ROOT", troot):
+                        run_m1 = core.Run("m1-demo3", create=True)
+                        run_m1.state["steps"] = {
+                            "1": {"report": str(run_m1.path / "s1.json"), "sha256": "0" * 64},
+                            "2": {"report": str(run_m1.path / "s2.json"), "sha256": "0" * 64},
+                        }
+                        run_m1.save()
+
+                        run_m1.begin(3)
+                        exp = demos.ab_experiment_contract(run_m1)
+                        questions = demos.validation()
+                        sessions = [
+                            {
+                                "status": "COMPLETED",
+                                "query_id": questions[i % len(questions)]["query_id"],
+                                "outcome": {"status": "COMPLETED", "query_id": questions[i % len(questions)]["query_id"], "arm": "A" if i % 2 == 0 else "B"},
+                            }
+                            for i in range(run_m1.spec["sessions"])
+                        ]
+                        obs = run_m1.path / "ab-observations.json"
+                        core.write(obs, {"experiment_contract_sha256": exp["sha256"], "sessions": sessions})
+                        run_m1.state["ab_observations"] = {"path": str(obs), "sha256": core.digest(obs)}
+                        for name in ("ab-exposures.jsonl", "ab-outcomes.jsonl", "rag-ab-review.jsonl"):
+                            (run_m1.path / name).write_text("")
+                        reviewed = {"rows": [s["outcome"] for s in sessions], "by_variant": {"A": {"manual_answer_support": 0.5}, "B": {"manual_answer_support": 0.6}}}
+                        azure = Mock()
+                        azure.track.return_value = {}
+                        with (
+                            patch.object(demos, "Azure", return_value=azure),
+                            patch.object(demos, "manual_review", return_value=reviewed),
+                            patch.object(demos, "summarize", return_value={}),
+                            patch.object(core, "append_command_log", return_value=troot / "m1.log"),
+                        ):
+                            m1_rep = demos.rag_ab(run_m1, 3)
+                            run_m1.complete(3, m1_rep)
+
+                        # 1) config.local.json automatically received M1-D3 retained chunk size 64!
+                        propagated_after_m1 = core.read(cfg_file)["adopted_retrieval"]
+                        self.assertEqual(propagated_after_m1["size"], 64)
+                        self.assertEqual(propagated_after_m1["mode"], "vector")
+                        self.assertEqual(propagated_after_m1["depth"], 10)
+                        self.assertEqual(propagated_after_m1["field"], "mini_vector")
+                        self.assertEqual(propagated_after_m1["policy_filter"], "all")
+                        m1_receipt = core.read_verified_retrieval_receipt()
+                        self.assertEqual(m1_receipt["settings"]["size"], 64)
+
+                        # 2) Even if config.local.json were reverted to 128 before M2-D1 lab-up, Run("m2-demo1", create=True) auto-propagates 64 before snapshot!
+                        if initial_size == 128:
+                            stale_cfg = core.read(cfg_file)
+                            stale_cfg["adopted_retrieval"]["size"] = 128
+                            core.write(cfg_file, stale_cfg)
+
+                        with patch.object(core, "ROOT", troot):
+                            run_m2 = core.Run("m2-demo1", create=True)
+                            self.assertEqual(run_m2.config["adopted_retrieval"]["size"], 64)
+                            self.assertEqual(core.read(cfg_file)["adopted_retrieval"]["size"], 64)
+
+                            # Fast-forward M2-D1 steps 1 & 2, then execute Step 3 (ADOPT tuned_vector)
+                            ckpt_dir = troot / "ckpt"
+                            ckpt_dir.mkdir(exist_ok=True)
+                            (ckpt_dir / "model.safetensors").write_bytes(b"ckpt")
+                            s2_rep = {"job_name": "emb-job-64", "output_path": str(ckpt_dir), "result_sha256": "c" * 64}
+                            s2_path = run_m2.path / "s2.json"
+                            core.write(s2_path, s2_rep)
+                            run_m2.state["steps"] = {
+                                "1": {"report": str(s2_path), "sha256": core.digest(s2_path)},
+                                "2": {"report": str(s2_path), "sha256": core.digest(s2_path)},
+                            }
+                            run_m2.save()
+                            run_m2.begin(3)
+                            swept = []
+                            def capture_sweep(a_arg, variants, **kw):
+                                swept.append(variants)
+                                if "tuned" in variants:
+                                    return {"variants": {"tuned": {"ndcg_at_k": 0.88}}}
+                                return {"variants": {"minilm": {"ndcg_at_k": 0.55}, "bge": {"ndcg_at_k": 0.62}}}
+                            with (
+                                patch.object(demos, "Azure", return_value=azure),
+                                patch.object(demos, "index_tuned_checkpoint", return_value=Mock()),
+                                patch.object(demos, "sweep", side_effect=capture_sweep),
+                                patch.object(core, "append_command_log", return_value=troot / "m2.log"),
+                            ):
+                                m2_rep = demos.embedding_train(run_m2, 3)
+                                run_m2.complete(3, m2_rep)
+
+                            # Verify all 3 embedding fields in M2-D1 used chunk size 64
+                            self.assertEqual(swept[0]["minilm"]["size"], 64)
+                            self.assertEqual(swept[0]["bge"]["size"], 64)
+                            self.assertEqual(swept[1]["tuned"]["size"], 64)
+                            self.assertEqual(m2_rep["retrieval_decision_receipt"]["baseline_receipt_sha256"], m1_receipt["evidence_sha256"])
+
+                            # 3) config.local.json automatically received M2-D1 ADOPT tuned_vector + size 64 for Module 3!
+                            cfg_after_m2 = core.read(cfg_file)
+                            self.assertEqual(cfg_after_m2["adopted_retrieval"]["size"], 64)
+                            self.assertEqual(cfg_after_m2["adopted_retrieval"]["field"], "tuned_vector")
+
+                            # Record runs.m2-demo1 dependency and verify M3-D1 Run(create=True) + model_evaluate Step 1 passes with zero manual adopted_retrieval edits
+                            cfg_after_m2["runs"]["m2-demo1"] = str(run_m2.path)
+                            core.write(cfg_file, cfg_after_m2)
+                            run_m3 = core.Run("m3-demo1", create=True)
+                            self.assertEqual(run_m3.config["adopted_retrieval"]["size"], 64)
+                            self.assertEqual(run_m3.config["adopted_retrieval"]["field"], "tuned_vector")
+                            # Verify Run.dependency("m2-demo1", 3) succeeds cleanly across field transition mini_vector -> tuned_vector
+                            dep_m2 = run_m3.dependency("m2-demo1", 3)
+                            self.assertEqual(dep_m2["decision"], "ADOPT")
+
+
 if __name__=='__main__':unittest.main()

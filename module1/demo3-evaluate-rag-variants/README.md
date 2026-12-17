@@ -140,6 +140,10 @@ Before the first retrieval, `rag_ab` retains `ab-experiment-contract.json` in th
 | Step 2 | `./module1/demo3-evaluate-rag-variants/scripts/lab-step.sh 2` | TO1 · EO1d (semantic review vs proxy) | Separates conservative automatic answer_support_proxy mismatches from human semantic correctness/support. |
 | Step 3 | `./module1/demo3-evaluate-rag-variants/scripts/lab-step.sh 3` | TO1 · EO1d (predeclared stop rule & receipt) | Enforces fixed-session assignment, logs MLflow run, records hash-bound retrieval receipt, and notes synthetic-session limits. |
 
+### Automatic Retrieval Configuration Handoff (`M1-D3` → `M2-D1`)
+
+When Step 3 completes with `COLLECT_MORE_EVIDENCE`, it retains baseline Arm A (`mode: "vector"`, `size: 64`, `depth: 10`, `field: "mini_vector"`, `policy_filter: "all"`), writes the hash-bound receipt to `app/.state/retrieval-decision-receipt.json`, and **automatically propagates** those verified settings into `config.local.json` (`adopted_retrieval`). `app/config.example.json` also defaults to `size: 64`, and `M2-D1` `lab-up.sh` verifies and snapshots the propagated `size: 64` configuration automatically before benchmarking embeddings.
+
 ## Timing & Off-Camera Workload Choreography
 
 - **Clip Budget & Scope:** Keeps its **3 approved live steps**; **Step 1** and **Step 3** execute 24 synthetic A/B sessions against Search and Microsoft Foundry. Allow the session loop to complete **off-camera** if Foundry latency stretches beyond the walkthrough cut, retaining matching `run_id` and `ab-observations.json` timestamps.

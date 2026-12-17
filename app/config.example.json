@@ -32,7 +32,7 @@
   },
   "adopted_retrieval": {
     "mode": "vector",
-    "size": 128,
+    "size": 64,
     "depth": 10,
     "field": "mini_vector"
   }

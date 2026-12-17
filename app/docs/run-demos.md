@@ -73,7 +73,7 @@ Example, from the repository root:
 
 Review templates bind exact response/context hashes. Fill judgments and reasons; do not change identity fields. A source change invalidates prior dependent proof. The final-test ledger is dataset-global; a new run cannot reopen a consumed test set. If tuning resumes, provide a new untouched test set through the documented source-data workflow.
 
-For a tuned embedding adoption, set `adopted_retrieval.field` to `tuned_vector` and retain the successful `m2-demo1` step3 run in `runs`. The engine restores its exact checkpoint, indexes that field and encodes queries with the matching BGE instruction. It never silently substitutes a baseline encoder.
+Completing `m1-demo3` Step 3 automatically propagates the verified retained baseline settings (`mode: "vector"`, `size: 64`, `depth: 10`, `field: "mini_vector"`, `policy_filter: "all"`) from `.state/retrieval-decision-receipt.json` into `config.local.json` (`adopted_retrieval`) for `m2-demo1`. Likewise, completing `m2-demo1` Step 3 automatically propagates the verified embedding decision (`field: "tuned_vector"` on `ADOPT`, or the baseline field on `REJECT` / `RETAIN_BASELINE`, keeping `size: 64`) into `config.local.json` for Module 3; retain the successful `m2-demo1` run folder in `runs` so `prepare_retrieval` restores the exact checkpoint, indexes `tuned_vector`, and encodes queries with the matching BGE instruction without ever silently substituting a baseline encoder.
 
 ## 6. Clean Up Deliberately
 
