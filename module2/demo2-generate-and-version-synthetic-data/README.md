@@ -22,7 +22,7 @@
 
 ## Your scenario
 
-Unreviewed synthetic training examples can leak test policies into training or hallucinate wrong policy numbers. You generate candidate JSONL pairs from training-only sources via Microsoft Foundry (`gpt-5.6-luna` per outline / `gpt-5.4-mini` live regional default), enforce `source_group` split separation (`train`, `validation`, `test`), require human acceptance (`manual_review_required=true`), and register versioned immutable Azure ML data assets with SHA-256 provenance.
+Unreviewed synthetic training examples can leak test policies into training or hallucinate wrong policy numbers. You generate candidate JSONL pairs from training-only sources via Microsoft Foundry (`gpt-5.6-luna` per outline / `gpt-5.4-mini` owner-approved default), enforce `source_group` split separation (`train`, `validation`, `test`), require human acceptance (`manual_review_required=true`), and register versioned immutable Azure ML data assets with SHA-256 provenance.
 
 ## Your learning goals
 
@@ -118,13 +118,13 @@ Finish the source and prerequisite runs, then initialize from the repository roo
 
 Open `app/ai300/demos.py:synthetic_data` in VS Code (file and named function). Related source: `app/ai300/demos.py`, `ai300/core.py`, `ai300/azure.py`, `app/configs/m2-demo2.json`, `data/corpus.jsonl`.
 
-> **Foundry Model Availability Note (`P047`, `P127`):** The approved course outline specifies `gpt-5.6-luna` (`2026-07-09`), called by deployment name so learners can move to a newer GA version without code changes. Because `gpt-5.6-luna` is not currently available in standard Microsoft Foundry regions, `app/config.example.json` defaults to live GA `gpt-5.4-mini` (`2026-03-17`).
+> **Foundry Model Availability Note (`P047`, `P127`):** The approved course outline specifies `gpt-5.6-luna` (`2026-07-09`), called by deployment name so learners can move to a newer GA version without code changes. Because `gpt-5.6-luna` is preserved in the canonical outline while `gpt-5.4-mini` (`2026-03-17`) serves as the owner-approved default, `app/config.example.json` defaults to configured `gpt-5.4-mini` (`2026-03-17`).
 
 ## Jump to a Step
 
 | Step | Action |
 |---|---|
-| [Step 1](#step-1) | Call the Microsoft Foundry deployment (gpt-5.6-luna per outline / gpt-5.4-mini live regional default) to generate support-response examples from training-source documents, logging source, prompt, and generator versions |
+| [Step 1](#step-1) | Call the Microsoft Foundry deployment (gpt-5.6-luna per canonical outline / gpt-5.4-mini owner-approved default) to generate support-response examples from training-source documents, logging source, prompt, and generator versions |
 | [Step 2](#step-2) | Check JSONL structure, duplicate prompts, source references, and split leakage with Python; manually accept or reject examples by checking their claims against the source |
 | [Step 3](#step-3) | Register accepted examples, rejection reasons, hashes, and separate validation and test files as versioned Azure ML data assets |
 
@@ -140,7 +140,7 @@ Open `app/ai300/demos.py:synthetic_data` in VS Code (file and named function). R
 
 <a id="step-1"></a>
 
-### Step 1 — Call the Microsoft Foundry deployment (gpt-5.6-luna per outline / gpt-5.4-mini live regional default) to generate support-response examples from training-source documents, logging source, prompt, and generator versions
+### Step 1 — Call the Microsoft Foundry deployment (gpt-5.6-luna per canonical outline / gpt-5.4-mini owner-approved default) to generate support-response examples from training-source documents, logging source, prompt, and generator versions
 
 ```bash
 ./module2/demo2-generate-and-version-synthetic-data/scripts/lab-step.sh 1

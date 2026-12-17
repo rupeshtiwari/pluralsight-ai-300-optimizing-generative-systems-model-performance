@@ -144,6 +144,8 @@ Open `app/ai300/demos.py:retrieval_chunks` in VS Code (file and named function).
 ./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-step.sh 1
 ```
 
+Step 1 compares whether chunk boundaries preserve complete policy clauses across candidate chunk sizes (`64`, `128`, and `192` tokens) rather than promising all chunk sizes succeed — expect smaller `64`-token chunks to expose `boundary_failure` regressions for `E17` clauses.
+
 **Result:** the terminal prints the exact retained report path. Open `step-1-<attempt>/report.json` in your run folder; inspect `raw/` beside it. Expected field names: `indexed_chunks`, `rows`, `variants`, `chunk_size`. These are contracts, not promised values.
 
 **Decision and failure action:** The selection must fit the declared p95 latency budget. Chunk size, candidate depth and cutoff comparisons retain their exact settings; a rejected cutoff cannot be disguised as server-side filtering. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
