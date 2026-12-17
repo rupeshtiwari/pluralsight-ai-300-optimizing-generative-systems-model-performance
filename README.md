@@ -15,9 +15,11 @@
 
 # AI-300: Optimizing Generative AI Systems and Model Performance
 
+[![Watch on Pluralsight](https://img.shields.io/badge/Watch_on-Pluralsight-FF1675?labelColor=2D2D2D)](https://www.pluralsight.com/authors/rupesh-tiwari)
+
 A support assistant can retrieve the right policy fragment and still omit a crucial condition. Fine-tuning can lower training loss while making its answers worse. In this course you use actual Azure retrieval, CPU training, labeled evaluation and endpoint evidence to decide which change to keep and when to restore a baseline.
 
-**Intermediate · 75-minute course · 11 operational demos. Course video: pending publication.** Source code is implemented and offline logic is checked. Live Azure execution is **NOT RUN** in this checkout's source-editing environment. Bundled sanitized sample reports under `app/docs/sample-reports/` let you walk through every demo locally with zero Azure credentials.
+**Intermediate · 75-minute course · 11 operational demos. Watch all course modules on Pluralsight.** Source code is implemented and offline logic is checked. Live Azure execution is **NOT RUN** in this checkout's source-editing environment. Bundled sanitized sample reports under `app/docs/sample-reports/` let you walk through every demo locally with zero Azure credentials.
 
 ## Project Architecture
 
