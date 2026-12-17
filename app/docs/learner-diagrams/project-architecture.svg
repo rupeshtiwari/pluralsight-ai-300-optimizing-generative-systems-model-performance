@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img" aria-label="Enterprise Account and Policy Support Assistant Project Architecture">
+  <rect width="1200" height="520" rx="20" fill="#0F172A"/>
+  <text x="36" y="48" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="26" font-weight="700">Project Architecture: Enterprise Account &amp; Policy Support Assistant</text>
+  <text x="36" y="76" fill="#94A3B8" font-family="Arial,sans-serif" font-size="14">Real-world app in app/ai300 &amp; app/serving/score.py solving E17 account-reset exceptions &amp; NS-* policy citations across Modules 1–3</text>
+
+  <!-- Row 1: Live Support App Request Flow -->
+  <rect x="36" y="102" width="220" height="122" rx="14" fill="#1E293B" stroke="#38BDF8" stroke-width="2"/>
+  <text x="54" y="132" fill="#38BDF8" font-family="Arial,sans-serif" font-size="12" font-weight="700">1. SUPPORT USER</text>
+  <text x="54" y="158" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="16" font-weight="700">E17 / NS-* Query</text>
+  <text x="54" y="182" fill="#CBD5E1" font-family="Arial,sans-serif" font-size="12">Account reset exception</text>
+  <text x="54" y="200" fill="#CBD5E1" font-family="Arial,sans-serif" font-size="12">&amp; token policy questions</text>
+  <path d="M256 163 h28" stroke="#38BDF8" stroke-width="3"/>
+
+  <rect x="286" y="102" width="270" height="122" rx="14" fill="#1E293B" stroke="#FF1675" stroke-width="2"/>
+  <text x="304" y="132" fill="#FF1675" font-family="Arial,sans-serif" font-size="12" font-weight="700">2. MODULE 1 · RAG RETRIEVAL</text>
+  <text x="304" y="158" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="16" font-weight="700">Azure AI Search Index</text>
+  <text x="304" y="182" fill="#CBD5E1" font-family="Arial,sans-serif" font-size="12">128-token chunks · cutoff 0.5</text>
+  <text x="304" y="200" fill="#CBD5E1" font-family="Arial,sans-serif" font-size="12">Hybrid RRF + Semantic Reranker</text>
+  <path d="M556 163 h28" stroke="#FF1675" stroke-width="3"/>
+
+  <rect x="586" y="102" width="280" height="122" rx="14" fill="#1E293B" stroke="#02E088" stroke-width="2"/>
+  <text x="604" y="132" fill="#02E088" font-family="Arial,sans-serif" font-size="12" font-weight="700">3. MODULE 3 · MODEL ENDPOINT</text>
+  <text x="604" y="158" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="16" font-weight="700">Support Assistant Scorer</text>
+  <text x="604" y="182" fill="#CBD5E1" font-family="Arial,sans-serif" font-size="12">app/serving/score.py (Qwen3 + LoRA)</text>
+  <text x="604" y="200" fill="#CBD5E1" font-family="Arial,sans-serif" font-size="12">0% smoke · 90/10 canary · 100% rollback</text>
+  <path d="M866 163 h28" stroke="#02E088" stroke-width="3"/>
+
+  <rect x="896" y="102" width="268" height="122" rx="14" fill="#1E293B" stroke="#A78BFA" stroke-width="2"/>
+  <text x="914" y="132" fill="#A78BFA" font-family="Arial,sans-serif" font-size="12" font-weight="700">4. VERIFIED RESPONSE</text>
+  <text x="914" y="158" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="16" font-weight="700">Cited JSON Answer</text>
+  <text x="914" y="182" fill="#CBD5E1" font-family="Arial,sans-serif" font-size="12">Schema-valid · max_new_tokens=96</text>
+  <text x="914" y="200" fill="#CBD5E1" font-family="Arial,sans-serif" font-size="12">P95 14.8s &lt;= 30s latency budget</text>
+
+  <!-- Row 2: Offline & CPU Optimization Loops -->
+  <rect x="36" y="256" width="360" height="162" rx="14" fill="#172033" stroke="#00A3FF" stroke-width="2"/>
+  <text x="56" y="286" fill="#00A3FF" font-family="Arial,sans-serif" font-size="13" font-weight="700">MODULE 1 · RETRIEVAL &amp; RAG EVAL</text>
+  <text x="56" y="314" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="15" font-weight="700">app/data/corpus.jsonl + queries.jsonl</text>
+  <text x="56" y="338" fill="#CBD5E1" font-family="Arial,sans-serif" font-size="12">• Demo 1: Chunk (64/128/192) &amp; Cosine Cutoff</text>
+  <text x="56" y="360" fill="#CBD5E1" font-family="Arial,sans-serif" font-size="12">• Demo 2: Hybrid BM25+Vector &amp; Semantic Ranker</text>
+  <text x="56" y="382" fill="#CBD5E1" font-family="Arial,sans-serif" font-size="12">• Demo 3: Fixed 24-Session Foundry A/B Eval</text>
+  <text x="56" y="404" fill="#94A3B8" font-family="Arial,sans-serif" font-size="11">Folder: module1/ · Output: Recall@5, nDCG@5, Support</text>
+
+  <rect x="420" y="256" width="360" height="162" rx="14" fill="#172033" stroke="#FFC942" stroke-width="2"/>
+  <text x="440" y="286" fill="#FFC942" font-family="Arial,sans-serif" font-size="13" font-weight="700">MODULE 2 · EMBEDDINGS &amp; LORA</text>
+  <text x="440" y="314" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="15" font-weight="700">Azure ML CPU Training &amp; Foundry Data</text>
+  <text x="440" y="338" fill="#CBD5E1" font-family="Arial,sans-serif" font-size="12">• Demo 1: Fine-Tune bge-small-en-v1.5 (tuned_vector)</text>
+  <text x="440" y="360" fill="#CBD5E1" font-family="Arial,sans-serif" font-size="12">• Demo 2: Synthetic JSONL + Split Leak Audit</text>
+  <text x="440" y="382" fill="#CBD5E1" font-family="Arial,sans-serif" font-size="12">• Demos 3–4: Qwen3-0.6B LoRA (r=4 vs r=8, MLflow)</text>
+  <text x="440" y="404" fill="#94A3B8" font-family="Arial,sans-serif" font-size="11">Folder: module2/ · Jobs: app/jobs/train_*.py</text>
+
+  <rect x="804" y="256" width="360" height="162" rx="14" fill="#172033" stroke="#02E088" stroke-width="2"/>
+  <text x="824" y="286" fill="#02E088" font-family="Arial,sans-serif" font-size="13" font-weight="700">MODULE 3 · EVAL, DEPLOY &amp; ROLLBACK</text>
+  <text x="824" y="314" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="15" font-weight="700">Azure ML Endpoint &amp; Azure Monitor</text>
+  <text x="824" y="338" fill="#CBD5E1" font-family="Arial,sans-serif" font-size="12">• Demo 1: Eval Base vs r=4 vs r=8 (identical context)</text>
+  <text x="824" y="360" fill="#CBD5E1" font-family="Arial,sans-serif" font-size="12">• Demo 2: Register custom_model &amp; Deploy at 0%</text>
+  <text x="824" y="382" fill="#CBD5E1" font-family="Arial,sans-serif" font-size="12">• Demos 3–4: Token Cap Test, 90/10 Canary &amp; Rollback</text>
+  <text x="824" y="404" fill="#94A3B8" font-family="Arial,sans-serif" font-size="11">Folder: module3/ · Gates: app/ai300/gates.py</text>
+
+  <!-- Footer Strip -->
+  <rect x="36" y="442" width="1128" height="48" rx="12" fill="#1E293B"/>
+  <text x="600" y="471" fill="#E2E8F0" font-family="Arial,sans-serif" font-size="14" text-anchor="middle">Clean Learner Workspace: setup/ (One-Time Setup) · module1/ · module2/ · module3/ (11 Demos) · app/ (Engine, Configs, Data, Jobs, Serving &amp; Tests)</text>
+</svg>

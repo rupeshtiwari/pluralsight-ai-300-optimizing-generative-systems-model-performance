@@ -2,8 +2,10 @@
 # Self-test for AI-300 learner repository: verifies template structure, demo steps, and offline contracts across all 11 demos.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+APP="$ROOT/app"
 PY="$ROOT/.venv/bin/python3"
 [ -x "$PY" ] || PY="$(command -v python3)"
+export PYTHONPATH="$APP${PYTHONPATH:+:$PYTHONPATH}"
 
 usage() {
   cat <<'USAGE'
@@ -13,17 +15,17 @@ USAGE
 
 demo_dir_for() {
   case "$1" in
-    m1-demo1) echo "$ROOT/demos/module1-demos/m1-demo1-retrieval-chunk-cutoff-sweep" ;;
-    m1-demo2) echo "$ROOT/demos/module1-demos/m1-demo2-hybrid-search-semantic-reranking" ;;
-    m1-demo3) echo "$ROOT/demos/module1-demos/m1-demo3-evaluate-rag-variants" ;;
-    m2-demo1) echo "$ROOT/demos/module2-demos/m2-demo1-fine-tune-domain-embeddings" ;;
-    m2-demo2) echo "$ROOT/demos/module2-demos/m2-demo2-generate-version-synthetic-data" ;;
-    m2-demo3) echo "$ROOT/demos/module2-demos/m2-demo3-train-lora-adapter" ;;
-    m2-demo4) echo "$ROOT/demos/module2-demos/m2-demo4-tune-lora-rank-select-checkpoints" ;;
-    m3-demo1) echo "$ROOT/demos/module3-demos/m3-demo1-evaluate-fine-tuned-candidates" ;;
-    m3-demo2) echo "$ROOT/demos/module3-demos/m3-demo2-deploy-versioned-model" ;;
-    m3-demo3) echo "$ROOT/demos/module3-demos/m3-demo3-optimize-test-model-endpoint" ;;
-    m3-demo4) echo "$ROOT/demos/module3-demos/m3-demo4-monitor-canary-verify-rollback" ;;
+    m1-demo1) echo "$ROOT/module1/demo1-tune-chunk-sizes-and-cutoffs" ;;
+    m1-demo2) echo "$ROOT/module1/demo2-hybrid-search-and-semantic-reranking" ;;
+    m1-demo3) echo "$ROOT/module1/demo3-evaluate-rag-variants" ;;
+    m2-demo1) echo "$ROOT/module2/demo1-fine-tune-domain-embeddings" ;;
+    m2-demo2) echo "$ROOT/module2/demo2-generate-and-version-synthetic-data" ;;
+    m2-demo3) echo "$ROOT/module2/demo3-train-lora-adapter" ;;
+    m2-demo4) echo "$ROOT/module2/demo4-tune-lora-rank-and-checkpoints" ;;
+    m3-demo1) echo "$ROOT/module3/demo1-evaluate-fine-tuned-candidates" ;;
+    m3-demo2) echo "$ROOT/module3/demo2-deploy-versioned-model" ;;
+    m3-demo3) echo "$ROOT/module3/demo3-optimize-and-test-endpoint" ;;
+    m3-demo4) echo "$ROOT/module3/demo4-monitor-canary-and-verify-rollback" ;;
     *) return 1 ;;
   esac
 }
@@ -77,7 +79,7 @@ esac
 cd "$ROOT"
 echo "[preflight-check] running offline contract & demo checks (scope=$scope_label)"
 if [ "$scope_label" = "all" ]; then
-  "$PY" scripts/check_source.py >/dev/null
+  "$PY" "$APP/scripts/check_source.py" >/dev/null
 else
   for id in "${targets[@]}"; do
     "$PY" -m ai300.cli --demo "$id" check --offline >/dev/null

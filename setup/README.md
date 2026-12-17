@@ -1,6 +1,16 @@
+<!-- nav:start -->
+<p align="center">
+  <a href="../README.md"><b>← Course Home</b></a> ·
+  <a href="../app/docs/learning-story/README.md"><b>Learning Story Hub</b></a> ·
+  <a href="../module1/README.md"><b>Module 1</b></a> ·
+  <a href="../module2/README.md"><b>Module 2</b></a> ·
+  <a href="../module3/README.md"><b>Module 3</b></a>
+</p>
+<!-- nav:end -->
+
 # Set up the CPU Azure labs
 
-[Course index](../README.md) · [First exercise](../module1/m1-c2/README.md)
+[Course index](../README.md) · [First exercise](../module1/demo1-tune-chunk-sizes-and-cutoffs/README.md)
 
 You need Python/JSONL/RAG knowledge, an Azure subscription, and access to Azure AI Search, Microsoft Foundry and Azure ML. Training and serving run on Azure CPU compute; your laptop does not need a GPU. These sources have offline checks; Azure runtime proof is not included.
 
@@ -26,7 +36,7 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -r requirements-client.txt
+python -m pip install -r app/requirements-client.txt
 python -m pip check
 ```
 
@@ -39,14 +49,14 @@ Your identity needs Search index/query permissions plus service read, Foundry in
 ## Configure exact identities
 
 ```bash
-cp config.example.json config.local.json
+cp app/config.example.json config.local.json
 ```
 
 Open `config.local.json` in VS Code and replace each relevant `REPLACE` value. Use full Azure resource IDs from each resource's JSON view. Keep the single Search index name stable. Record resource names, environment IDs and model commits, never keys. The file is ignored by Git.
 
 ```bash
-python -m ai300.setup freeze-models
-python -m ai300.setup register-environments --image "YOUR_APPROVED_CPU_IMAGE@sha256:YOUR_DIGEST"
+PYTHONPATH=app python3 -m ai300.setup freeze-models
+PYTHONPATH=app python3 -m ai300.setup register-environments --image "YOUR_APPROVED_CPU_IMAGE@sha256:YOUR_DIGEST"
 ```
 
 For `--image`, use Microsoft's CPU `azureml/openmpi5.0-ubuntu24.04` base image, listed in [AzureML-Containers](https://github.com/Azure/AzureML-Containers) and used for CPU managed deployments in [Microsoft's deployment guide](https://learn.microsoft.com/azure/machine-learning/how-to-deploy-managed-online-endpoints?view=azureml-api-2). Training and serving use separate conda environments on this CPU base; serving adds the pinned inference server. Availability is not proof that these two environments build successfully.
@@ -57,12 +67,12 @@ Resolve its current tag to an immutable registry digest without Docker:
 python scripts/resolve_cpu_image.py --tag latest
 ```
 
-Copy the complete printed URI into `--image` above after confirming it meets your workspace policy. The resolver only reads Microsoft's registry, rejects a missing digest, and does not register or deploy anything. Keep the printed digest with your setup evidence; do not record the mutable `latest` tag as the frozen image. These commands pin the approved model commits and register separate training/serving environments from [the environment definitions](../environments/). Registration is not proof that the environment builds. Check the first real job's environment-build log and retain its exact version.
+Copy the complete printed URI into `--image` above after confirming it meets your workspace policy. The resolver only reads Microsoft's registry, rejects a missing digest, and does not register or deploy anything. Keep the printed digest with your setup evidence; do not record the mutable `latest` tag as the frozen image. These commands pin the approved model commits and register separate training/serving environments from [the environment definitions](../app/environments/). Registration is not proof that the environment builds. Check the first real job's environment-build log and retain its exact version.
 
 Before the deployment demo, create the disposable baseline once:
 
 ```bash
-python -m ai300.setup create-baseline
+PYTHONPATH=app python3 -m ai300.setup create-baseline
 ```
 
 This downloads the exact Qwen base revision, registers it with its tokenizer and identity, creates the dedicated endpoint, deploys the baseline, and routes 100% to it. It is billable until deleted. It refuses to overwrite an existing endpoint and writes `evidence/setup/<run>/resources.json`. Endpoint basics are covered in **AI-300: Implementing Machine Learning Model Lifecycle and Operations**; here you use those basics to establish a versioned baseline for fine-tuned release decisions.
@@ -72,12 +82,12 @@ This downloads the exact Qwen base revision, registers it with its tokenizer and
 From the repository root, each exercise has three conceptual step commands (the canary has four). Setup and cleanup sit outside those steps:
 
 ```bash
-./module1/m1-c2/scripts/preflight_check.sh
-./module1/m1-c2/scripts/lab-up.sh
-./module1/m1-c2/scripts/lab-step.sh 1
-./module1/m1-c2/scripts/lab-step.sh 2
-./module1/m1-c2/scripts/lab-step.sh 3
-./module1/m1-c2/scripts/lab-down.sh
+./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/preflight_check.sh
+./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-up.sh
+./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-step.sh 1
+./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-step.sh 2
+./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-step.sh 3
+./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-down.sh
 ```
 
 `lab-up` prints the unique run folder. `.state/<demo>.json` points to that folder. Every attempted step has its own folder, `report.json` on success, `failure.json` on failure and `raw/` Azure responses. A completed step cannot be overwritten. Failed asynchronous inspection steps can be repeated after the actual Azure job/deployment finishes. Changing source/config during a run requires a new `lab-up`.
@@ -95,7 +105,7 @@ Later exercises name genuine retained dependencies in the `runs` object of `conf
 Copy actual paths from the prerequisite runs; never copy these placeholders. Required report hashes and steps are checked. When continuing after endpoint cleanup, restore the exact registered baseline and candidate without re-registering a model or replaying final test:
 
 ```bash
-python -m ai300.setup restore-endpoint --from-run "evidence/m3-demo3/YOUR_COMPLETED_FINAL_TEST_RUN"
+PYTHONPATH=app python3 -m ai300.setup restore-endpoint --from-run "evidence/m3-demo3/YOUR_COMPLETED_FINAL_TEST_RUN"
 ```
 
 You can also restore from a completed `m3-demo2` deployment run before final test. The command reads the retained baseline/candidate model, environment, code and request-setting snapshots, recreates missing resources, restores 100/0 traffic and verifies both identities. It refuses unrelated or mismatching existing resources. Keep the original dependency run path; restoration does not create a replacement quality/test report. Source code alone does not establish cloud starting state.
@@ -128,11 +138,11 @@ The final-test ledger under `.state/consumed-final-tests/` is part of the eviden
 Before any live preflight, obtain resource IDs and your authorized login, confirm exact model/region/quota availability, choose cleanup retention, and complete the prerequisite human reviews listed in the demo page. These decisions cannot be inferred from a successful package install.
 
 ```bash
-python -m ai300.setup plan
-python -m ai300.setup prepare
+PYTHONPATH=app python3 -m ai300.setup plan
+PYTHONPATH=app python3 -m ai300.setup prepare
 # Add --include-baseline only when ready to create the billable dedicated endpoint.
-./module1/m1-c2/scripts/preflight_check.sh --offline
-./module1/m1-c2/scripts/preflight_check.sh --live
+./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/preflight_check.sh --offline
+./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/preflight_check.sh --live
 ```
 
 `plan` makes no network calls. `prepare` combines immutable model-commit resolution, CPU image-digest resolution and environment registration for your already supplied Azure resources. `--include-baseline` adds the real dedicated baseline deployment. It does not create your subscription, resource group, Search service, Foundry deployment, workspace, cluster, quota, roles or action group.

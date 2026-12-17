@@ -2,22 +2,24 @@
 # Unified learner helper for all 11 AI-300 demos.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+APP="$ROOT/app"
 PY="$ROOT/.venv/bin/python3"
 [ -x "$PY" ] || PY="$(command -v python3)"
+export PYTHONPATH="$APP${PYTHONPATH:+:$PYTHONPATH}"
 
 demo_dir_for() {
   case "$1" in
-    m1-demo1|m1d1|ai300-m102) echo "$ROOT/demos/module1-demos/m1-demo1-retrieval-chunk-cutoff-sweep" ;;
-    m1-demo2|m1d2|ai300-m103) echo "$ROOT/demos/module1-demos/m1-demo2-hybrid-search-semantic-reranking" ;;
-    m1-demo3|m1d3|ai300-m105) echo "$ROOT/demos/module1-demos/m1-demo3-evaluate-rag-variants" ;;
-    m2-demo1|m2d1|ai300-m202) echo "$ROOT/demos/module2-demos/m2-demo1-fine-tune-domain-embeddings" ;;
-    m2-demo2|m2d2|ai300-m204) echo "$ROOT/demos/module2-demos/m2-demo2-generate-version-synthetic-data" ;;
-    m2-demo3|m2d3|ai300-m205) echo "$ROOT/demos/module2-demos/m2-demo3-train-lora-adapter" ;;
-    m2-demo4|m2d4|ai300-m206) echo "$ROOT/demos/module2-demos/m2-demo4-tune-lora-rank-select-checkpoints" ;;
-    m3-demo1|m3d1|ai300-m302) echo "$ROOT/demos/module3-demos/m3-demo1-evaluate-fine-tuned-candidates" ;;
-    m3-demo2|m3d2|ai300-m303) echo "$ROOT/demos/module3-demos/m3-demo2-deploy-versioned-model" ;;
-    m3-demo3|m3d3|ai300-m304) echo "$ROOT/demos/module3-demos/m3-demo3-optimize-test-model-endpoint" ;;
-    m3-demo4|m3d4|ai300-m305) echo "$ROOT/demos/module3-demos/m3-demo4-monitor-canary-verify-rollback" ;;
+    m1-demo1|m1d1|ai300-m102) echo "$ROOT/module1/demo1-tune-chunk-sizes-and-cutoffs" ;;
+    m1-demo2|m1d2|ai300-m103) echo "$ROOT/module1/demo2-hybrid-search-and-semantic-reranking" ;;
+    m1-demo3|m1d3|ai300-m105) echo "$ROOT/module1/demo3-evaluate-rag-variants" ;;
+    m2-demo1|m2d1|ai300-m202) echo "$ROOT/module2/demo1-fine-tune-domain-embeddings" ;;
+    m2-demo2|m2d2|ai300-m204) echo "$ROOT/module2/demo2-generate-and-version-synthetic-data" ;;
+    m2-demo3|m2d3|ai300-m205) echo "$ROOT/module2/demo3-train-lora-adapter" ;;
+    m2-demo4|m2d4|ai300-m206) echo "$ROOT/module2/demo4-tune-lora-rank-and-checkpoints" ;;
+    m3-demo1|m3d1|ai300-m302) echo "$ROOT/module3/demo1-evaluate-fine-tuned-candidates" ;;
+    m3-demo2|m3d2|ai300-m303) echo "$ROOT/module3/demo2-deploy-versioned-model" ;;
+    m3-demo3|m3d3|ai300-m304) echo "$ROOT/module3/demo3-optimize-and-test-endpoint" ;;
+    m3-demo4|m3d4|ai300-m305) echo "$ROOT/module3/demo4-monitor-canary-and-verify-rollback" ;;
     *) return 1 ;;
   esac
 }
@@ -81,10 +83,10 @@ case "$cmd" in
     [ -n "$step" ] || { echo "No step matching '$slug' in $d/steps" >&2; exit 2; }
     cd "$ROOT" && exec "$step" ;;
   down)
-    echo "[lab] AI-300 local session closed (Azure cleanup: run moduleX/mX-cY/scripts/lab-down.sh if live resources were created)" ;;
+    echo "[lab] AI-300 local session closed (Azure cleanup: run module<M>/demo<D>-.../scripts/lab-down.sh if live resources were created)" ;;
   status)
     echo "[lab] root=$ROOT demos=11"
-    "$PY" -m unittest discover -s "$ROOT/tests" -q >/dev/null && echo "offline tests: OK (all 11 demos ready)" ;;
+    cd "$APP" && "$PY" -m unittest discover -s "$APP/tests" -q >/dev/null && echo "offline tests: OK (all 11 demos ready)" ;;
   *)
     cat <<'USAGE'
 Usage:

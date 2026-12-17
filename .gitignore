@@ -7,8 +7,12 @@ __pycache__/
 *.pyc
 .DS_Store
 .venv/
+.pytest_cache/
 .state/
+app/.state/
 evidence/
+app/evidence/
 config.local.json
+app/config.local.json
 models.lock.json
 *.egg-info/
