@@ -134,6 +134,11 @@ Open `app/ai300/demos.py:hybrid_search` in VS Code (file and named function). Re
 | Step 2 | `./module1/demo2-hybrid-search-and-semantic-reranking/scripts/lab-step.sh 2` | TO1 · EO1c (vector weight & semantic reranker) | Proves 50-candidate semantic reranking returns distinct @search.rerankerScore evidence alongside RRF. |
 | Step 3 | `./module1/demo2-hybrid-search-and-semantic-reranking/scripts/lab-step.sh 3` | TO1 · EO1c (per-query-type regression guard) | Blocks aggregate gains that hide exact_identifier or paraphrase regressions; decides ADOPT vs RETAIN_BASELINE. |
 
+## Timing & Off-Camera Workload Choreography
+
+- **Clip Budget & Scope:** Executes its **3 approved live steps** synchronously against Azure AI Search inside the planned clip duration.
+- **Resuming an Incomplete Step:** On `HOLD`, fix the prerequisite and rerun the incomplete `./module1/demo2-hybrid-search-and-semantic-reranking/scripts/lab-step.sh <N>` command (or `./run-live-validation --demo m1-demo2 --resume --confirm-live`).
+
 ## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>

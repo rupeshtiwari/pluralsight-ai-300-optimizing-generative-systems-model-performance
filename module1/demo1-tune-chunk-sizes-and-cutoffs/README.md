@@ -134,6 +134,11 @@ Open `app/ai300/demos.py:retrieval_chunks` in VS Code (file and named function).
 | Step 2 | `./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-step.sh 2` | TO1 · EO1a (cosine similarity & cutoff) | Proves single-vector score-to-cosine conversion and cutoff filtering; sets candidate depth and similarity threshold. |
 | Step 3 | `./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-step.sh 3` | TO1 · EO1a (recall vs boundary vs latency) | Proves whether Recall@k improves inside latency_budget_ms without boundary failures; selects winning chunk/cutoff config. |
 
+## Timing & Off-Camera Workload Choreography
+
+- **Clip Budget & Scope:** Executes its **3 approved live steps** synchronously against the Free Azure AI Search index inside the planned clip duration (no multi-minute training/canary window required).
+- **Resuming an Incomplete Step:** If Azure AI Search indexing or permissions produce `HOLD`, fix the named prerequisite and rerun the incomplete `./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-step.sh <N>` command (or `./run-live-validation --demo m1-demo1 --resume --confirm-live`).
+
 ## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>

@@ -136,6 +136,11 @@ Open `app/ai300/demos.py:synthetic_data` in VS Code (file and named function). R
 | Step 2 | `./module2/demo2-generate-and-version-synthetic-data/scripts/lab-step.sh 2` | TO2 · EO2b (leakage checks & human review) | Enforces train-only source_group isolation and mandatory human ACCEPT/REJECT review before training. |
 | Step 3 | `./module2/demo2-generate-and-version-synthetic-data/scripts/lab-step.sh 3` | TO2 · EO2b (immutable versioned data assets) | Registers accepted/rejected/validation/test JSONLs as SHA-256-tagged Azure ML data assets with test split isolated. |
 
+## Timing & Off-Camera Workload Choreography
+
+- **Clip Budget & Scope:** Keeps its **3 approved live steps** inside the planned clip duration.
+- **Exact Human-Review `HOLD` Checkpoint & Resumption:** After **Step 1** generates `generated.jsonl` and `review.jsonl`, edit `review.jsonl` in VS Code (`ACCEPT`/`REJECT`, `reason`, `reviewer`), then continue with `./module2/demo2-generate-and-version-synthetic-data/scripts/lab-step.sh 2` (or `./run-live-validation --demo m2-demo2 --resume --confirm-live`).
+
 ## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>

@@ -140,6 +140,13 @@ Before the first retrieval, `rag_ab` retains `ab-experiment-contract.json` in th
 | Step 2 | `./module1/demo3-evaluate-rag-variants/scripts/lab-step.sh 2` | TO1 · EO1d (semantic review vs proxy) | Separates conservative automatic answer_support_proxy mismatches from human semantic correctness/support. |
 | Step 3 | `./module1/demo3-evaluate-rag-variants/scripts/lab-step.sh 3` | TO1 · EO1d (predeclared stop rule & receipt) | Enforces fixed-session assignment, logs MLflow run, records hash-bound retrieval receipt, and notes synthetic-session limits. |
 
+## Timing & Off-Camera Workload Choreography
+
+- **Clip Budget & Scope:** Keeps its **3 approved live steps**; **Step 1** and **Step 3** execute 24 synthetic A/B sessions against Search and Microsoft Foundry. Allow the session loop to complete **off-camera** if Foundry latency stretches beyond the walkthrough cut, retaining matching `run_id` and `ab-observations.json` timestamps.
+- **Exact Human-Review `HOLD` Checkpoints & Resumption:**
+  1. **Before Step 2 (`rag-variants-review.jsonl`):** Complete `correct`, `supported`, `reason`, `reviewer` in VS Code, then run `./module1/demo3-evaluate-rag-variants/scripts/lab-step.sh 2`.
+  2. **During Step 3 (`rag-ab-review.jsonl`):** Step 3 writes `rag-ab-review.jsonl` after all 24 sessions complete and stops at `HOLD` for human review; fill the review file and resume the **same Step 3** (`./module1/demo3-evaluate-rag-variants/scripts/lab-step.sh 3` or `./run-live-validation --demo m1-demo3 --resume --confirm-live`).
+
 ## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>

@@ -148,6 +148,11 @@ Open `app/ai300/demos.py:model_evaluate` in VS Code (file and named function). R
 | Step 2 | `./module3/demo1-evaluate-fine-tuned-candidates/scripts/lab-step.sh 2` | TO2 · EO2c (per-query-type failure inspection) | Compares general, exact_identifier, and paraphrase results and prepares hash-bound human review. |
 | Step 3 | `./module3/demo1-evaluate-fine-tuned-candidates/scripts/lab-step.sh 3` | TO2 · EO2c (validation gate & candidate lock) | Applies floor and max-regression gates across every query type and locks PASS/REJECT decision. |
 
+## Timing & Off-Camera Workload Choreography
+
+- **Clip Budget & Scope:** Preserves all **3 approved live steps**; **Step 1** submits the genuine CPU Azure ML evaluation job (`evaluate`) for `base`, `adapter`, and `adapter2`.
+- **Off-Camera Async Job, Clean Cut & Human-Review `HOLD`:** Allow the CPU evaluation job to run **off-camera** until `Completed` before cutting to **Step 2** (matching `run_id` and `job_name` timestamps). Step 2 creates `model-validation-review.jsonl`; complete human review in VS Code before **Step 3**, or resume via `./module3/demo1-evaluate-fine-tuned-candidates/scripts/lab-step.sh 3` / `./run-live-validation --demo m3-demo1 --resume --confirm-live`.
+
 ## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
