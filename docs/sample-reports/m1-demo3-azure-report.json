@@ -1,0 +1,16 @@
+{
+  "service": "Azure Structured RAG Evaluation",
+  "sessions": 24,
+  "primary_metric": "manual_answer_support",
+  "baseline": {
+    "manual_answer_support": 0.667,
+    "mean_latency_ms": 480,
+    "failed_case": "E17_obsolete_30m_cited"
+  },
+  "candidate": {
+    "manual_answer_support": 0.875,
+    "mean_latency_ms": 562,
+    "support_delta": "+0.208"
+  },
+  "decision": "PROMOTE candidate (+0.208 support within latency budget)"
+}

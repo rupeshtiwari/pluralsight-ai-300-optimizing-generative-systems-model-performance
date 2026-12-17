@@ -1,0 +1,16 @@
+{
+  "service": "Azure AI Search (Free Tier \u00b7 Semantic Ranker)",
+  "query": "E17 reset link wait time active policy",
+  "policy_filter": "active_v2 vs all",
+  "scores": {
+    "rrf_fused_score": 0.04,
+    "semantic_reranker_score": 3.42,
+    "semantic_candidates": 50
+  },
+  "comparison": {
+    "vector_only_recall_at_5": 0.75,
+    "hybrid_rrf_recall_at_5": 0.88,
+    "hybrid_semantic_recall_at_5": 0.96
+  },
+  "decision": "KEEP hybrid + semantic ranker (top 50) with active policy filter"
+}

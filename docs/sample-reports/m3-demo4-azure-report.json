@@ -1,0 +1,16 @@
+{
+  "service": "Azure Monitor Canary & 100% Baseline Rollback Rehearsal",
+  "canary_90_10": {
+    "baseline_pct": 90,
+    "candidate_pct": 10,
+    "p95_ms": 14920,
+    "cpu_pct": 64,
+    "memory_pct": 71
+  },
+  "rollback_rehearsal": {
+    "baseline_pct": 100,
+    "candidate_pct": 0,
+    "routed_identity_verified": true
+  },
+  "decision": "RELEASE APPROVED \u2014 rollback verified and ledger archived"
+}

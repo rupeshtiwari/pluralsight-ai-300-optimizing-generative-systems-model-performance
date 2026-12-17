@@ -1,3 +1,12 @@
+<!-- nav:start -->
+<p align="center">
+  <a href="../../README.md"><b>← Course Home</b></a> ·
+  <a href="../../docs/learning-story/README.md"><b>Learning Story Hub</b></a> ·
+  <a href="../../demos/module2-demos/m2-demo2-generate-version-synthetic-data/README.md"><b>Guided Walkthrough (M2D2)</b></a> ·
+  <a href="../README.md"><b>Module 2 Exercises</b></a>
+</p>
+<!-- nav:end -->
+
 # Demo: Generate and version synthetic data with Foundry
 
 [Course index](../../README.md) · [Setup](../../setup/README.md) · [Run guide](../../docs/run-demos.md)
@@ -65,7 +74,7 @@ Open `ai300/demos.py:synthetic_data` in VS Code (file and named function). Relat
 
 | Step | Action |
 |---|---|
-| [Step 1](#step-1) | Call the gpt-5.6-luna deployment in Microsoft Foundry to generate support-response examples from training-source documents, logging source, prompt, and generator versions |
+| [Step 1](#step-1) | Call the gpt-5.4-mini deployment in Microsoft Foundry to generate support-response examples from training-source documents, logging source, prompt, and generator versions |
 | [Step 2](#step-2) | Check JSONL structure, duplicate prompts, source references, and split leakage with Python; manually accept or reject examples by checking their claims against the source |
 | [Step 3](#step-3) | Register accepted examples, rejection reasons, hashes, and separate validation and test files as versioned Azure ML data assets |
 
@@ -73,7 +82,7 @@ Open `ai300/demos.py:synthetic_data` in VS Code (file and named function). Relat
 
 <a id="step-1"></a>
 
-### Step 1 — Call the gpt-5.6-luna deployment in Microsoft Foundry to generate support-response examples from training-source documents, logging source, prompt, and generator versions
+### Step 1 — Call the gpt-5.4-mini deployment in Microsoft Foundry to generate support-response examples from training-source documents, logging source, prompt, and generator versions
 
 ```bash
 ./module2/m2-c4/scripts/lab-step.sh 1

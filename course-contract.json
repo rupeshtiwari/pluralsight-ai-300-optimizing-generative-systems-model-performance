@@ -240,7 +240,7 @@
       "steps": [
         {
           "n": 1,
-          "title": "Run the Python experiment runner against two configurations of the same Azure AI Search index and the same gpt-5.6-luna deployment in Microsoft Foundry, holding the prompt and generation settings fixed",
+          "title": "Run the Python experiment runner against two configurations of the same Azure AI Search index and the same gpt-5.4-mini deployment in Microsoft Foundry, holding the prompt and generation settings fixed",
           "command": "./module1/m1-c5/scripts/lab-step.sh 1",
           "source": "ai300/demos.py:rag_ab",
           "expected_fields": [
@@ -426,7 +426,7 @@
       "steps": [
         {
           "n": 1,
-          "title": "Call the gpt-5.6-luna deployment in Microsoft Foundry to generate support-response examples from training-source documents, logging source, prompt, and generator versions",
+          "title": "Call the gpt-5.4-mini deployment in Microsoft Foundry to generate support-response examples from training-source documents, logging source, prompt, and generator versions",
           "command": "./module2/m2-c4/scripts/lab-step.sh 1",
           "source": "ai300/demos.py:synthetic_data",
           "expected_fields": [
@@ -1072,8 +1072,8 @@
     "search_index_count": 1,
     "search_tier": "free",
     "search_rest_version": "2026-04-01",
-    "generation_model": "gpt-5.6-luna",
-    "generation_version": "2026-07-09",
+    "generation_model": "gpt-5.4-mini",
+    "generation_version": "2026-03-17",
     "shared_source_paths": [
       "ai300/__init__.py",
       "ai300/azure.py",

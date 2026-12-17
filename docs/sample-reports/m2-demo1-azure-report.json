@@ -1,0 +1,11 @@
+{
+  "service": "Azure ML CPU Command Job \u00b7 BGE Contrastive Fine-Tuning",
+  "train_pair": "NS-404 (t-token) vs NS-101 (t-reset hard negative)",
+  "held_out_val": "NS-417 (v-sync) & E17",
+  "metrics": {
+    "mini_vector_ndcg_at_5": 0.71,
+    "bge_vector_ndcg_at_5": 0.82,
+    "tuned_vector_ndcg_at_5": 0.91
+  },
+  "decision": "KEEP tuned_vector in same Azure AI Search index (chunk_size=128)"
+}

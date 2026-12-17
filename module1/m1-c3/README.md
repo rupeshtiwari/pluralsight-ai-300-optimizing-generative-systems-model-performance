@@ -1,3 +1,12 @@
+<!-- nav:start -->
+<p align="center">
+  <a href="../../README.md"><b>← Course Home</b></a> ·
+  <a href="../../docs/learning-story/README.md"><b>Learning Story Hub</b></a> ·
+  <a href="../../demos/module1-demos/m1-demo2-hybrid-search-semantic-reranking/README.md"><b>Guided Walkthrough (M1D2)</b></a> ·
+  <a href="../README.md"><b>Module 1 Exercises</b></a>
+</p>
+<!-- nav:end -->
+
 # Demo: Run hybrid search and semantic reranking in Azure
 
 [Course index](../../README.md) · [Setup](../../setup/README.md) · [Run guide](../../docs/run-demos.md)

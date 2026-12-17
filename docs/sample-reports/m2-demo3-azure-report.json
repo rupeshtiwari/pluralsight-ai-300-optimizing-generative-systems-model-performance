@@ -1,0 +1,18 @@
+{
+  "service": "Azure ML CPU Command Job \u00b7 Qwen3-0.6B FP32 LoRA",
+  "compute": "cpu-cluster (FP32, seed=17)",
+  "lora": {
+    "r": 4,
+    "lora_alpha": 8,
+    "target_modules": [
+      "q_proj",
+      "v_proj"
+    ],
+    "prompt_mask": -100
+  },
+  "mlflow": {
+    "epoch_1_val_loss": 0.642,
+    "epoch_2_val_loss": 0.418
+  },
+  "decision": "SHORTLIST rank-4 adapter checkpoint for sweep comparison"
+}

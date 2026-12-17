@@ -9,7 +9,7 @@ You need Python/JSONL/RAG knowledge, an Azure subscription, and access to Azure 
 Use a dedicated lab resource group. Create or obtain these resources through your organization's normal approved Azure workflow before running the labs:
 
 - One Azure AI Search **Free** service, with semantic ranker available on Free in a region marked with an explicit Free-tier semantic-support footnote in the [official region table](https://learn.microsoft.com/azure/search/search-region-support) and its free semantic allowance enabled. Set one index name beginning `ai300-`; all chunk variants and embedding fields share it. The engine reads the service SKU and rejects a paid tier.
-- A Foundry Azure OpenAI endpoint and a deployment of **gpt-5.6-luna, version 2026-07-09**. Copy the deployment name, not just the model name. The engine checks the management-plane model/version before generation.
+- A Foundry Azure OpenAI endpoint and a deployment of **gpt-5.4-mini, version 2026-03-17** (or another provisioned GA deployment such as `gpt-5.6-luna` version `2026-07-09` if you set matching `foundry_model` and `foundry_version` in `config.local.json`). Copy the deployment name, not just the model name. The engine checks the management-plane model/version before generation.
 - An Azure ML workspace with its storage and registry, a CPU AmlCompute cluster (for example `Standard_D8s_v3`, subject to regional quota), minimum nodes **0**, maximum **1**, and idle scale-down **120 seconds**. CPU jobs have a two-hour timeout; completion is inspected rather than simulated.
 - For module 3, quota for two `Standard_DS3_v2` managed online deployments and a dedicated endpoint beginning `ai300-`. An Azure Monitor action group is required for the final alert exercise.
 

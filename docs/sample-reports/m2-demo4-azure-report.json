@@ -1,0 +1,18 @@
+{
+  "service": "Azure ML CPU LoRA Rank Sweep (r=4 vs r=8)",
+  "runs": [
+    {
+      "rank": 4,
+      "alpha": 8,
+      "val_loss": 0.418,
+      "adapter_mb": 4.8
+    },
+    {
+      "rank": 8,
+      "alpha": 16,
+      "val_loss": 0.371,
+      "adapter_mb": 9.5
+    }
+  ],
+  "decision": "SHORTLIST both rank-4 and rank-8 adapters for Module 3 evaluation"
+}

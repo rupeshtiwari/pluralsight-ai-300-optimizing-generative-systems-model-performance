@@ -1,3 +1,11 @@
+<!-- nav:start -->
+<p align="center">
+  <a href="../README.md"><b>← Course Home</b></a> ·
+  <a href="../docs/learning-story/README.md"><b>Learning Story Hub</b></a> ·
+  <a href="../demos/module1-demos/README.md"><b>Module 1 Walkthroughs</b></a>
+</p>
+<!-- nav:end -->
+
 # Module 1: Optimize retrieval and evaluate RAG in Azure
 
 [Course index](../README.md)

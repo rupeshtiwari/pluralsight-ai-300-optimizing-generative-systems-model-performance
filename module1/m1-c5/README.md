@@ -1,3 +1,12 @@
+<!-- nav:start -->
+<p align="center">
+  <a href="../../README.md"><b>← Course Home</b></a> ·
+  <a href="../../docs/learning-story/README.md"><b>Learning Story Hub</b></a> ·
+  <a href="../../demos/module1-demos/m1-demo3-evaluate-rag-variants/README.md"><b>Guided Walkthrough (M1D3)</b></a> ·
+  <a href="../README.md"><b>Module 1 Exercises</b></a>
+</p>
+<!-- nav:end -->
+
 # Demo: Evaluate RAG variants with Azure services
 
 [Course index](../../README.md) · [Setup](../../setup/README.md) · [Run guide](../../docs/run-demos.md)
@@ -69,7 +78,7 @@ Before the first retrieval, `rag_ab` retains `ab-experiment-contract.json` in th
 
 | Step | Action |
 |---|---|
-| [Step 1](#step-1) | Run the Python experiment runner against two configurations of the same Azure AI Search index and the same gpt-5.6-luna deployment in Microsoft Foundry, holding the prompt and generation settings fixed |
+| [Step 1](#step-1) | Run the Python experiment runner against two configurations of the same Azure AI Search index and the same gpt-5.4-mini deployment in Microsoft Foundry, holding the prompt and generation settings fixed |
 | [Step 2](#step-2) | Compare Recall@k, nDCG@k, manually reviewed answer support, and latency; inspect a response against its source and check for regressions |
 | [Step 3](#step-3) | Assign synthetic sessions consistently to A or B, log exposures and outcomes to Azure ML with MLflow, and check the primary metric, declared before the run, against its stop rule |
 
@@ -77,7 +86,7 @@ Before the first retrieval, `rag_ab` retains `ab-experiment-contract.json` in th
 
 <a id="step-1"></a>
 
-### Step 1 — Run the Python experiment runner against two configurations of the same Azure AI Search index and the same gpt-5.6-luna deployment in Microsoft Foundry, holding the prompt and generation settings fixed
+### Step 1 — Run the Python experiment runner against two configurations of the same Azure AI Search index and the same gpt-5.4-mini deployment in Microsoft Foundry, holding the prompt and generation settings fixed
 
 ```bash
 ./module1/m1-c5/scripts/lab-step.sh 1

@@ -1,0 +1,13 @@
+{
+  "service": "Azure ML Managed Online Endpoint (0% Candidate Traffic)",
+  "traffic": {
+    "baseline": 100,
+    "candidate_r8": 0
+  },
+  "direct_smoke_test": {
+    "http_status": 200,
+    "model_id": "qwen3-0.6b-lora-r8",
+    "schema_valid": true
+  },
+  "decision": "READY for token-cap benchmark at 0% live exposure"
+}

@@ -1,3 +1,11 @@
+<!-- nav:start -->
+<p align="center">
+  <a href="../README.md"><b>← Course Home</b></a> ·
+  <a href="../docs/learning-story/README.md"><b>Learning Story Hub</b></a> ·
+  <a href="../demos/module3-demos/README.md"><b>Module 3 Walkthroughs</b></a>
+</p>
+<!-- nav:end -->
+
 # Module 3: Evaluate, optimize, and release Azure model deployments
 
 [Course index](../README.md)

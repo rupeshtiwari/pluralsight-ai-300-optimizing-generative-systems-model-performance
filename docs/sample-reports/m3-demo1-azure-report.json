@@ -1,0 +1,21 @@
+{
+  "service": "Azure ML Candidate Evaluation (Fixed retrieved_context)",
+  "candidates": [
+    {
+      "model": "qwen3-0.6b-base",
+      "schema_valid": 0.83,
+      "policy_support": 0.67
+    },
+    {
+      "model": "qwen3-0.6b-lora-r4",
+      "schema_valid": 1.0,
+      "policy_support": 0.83
+    },
+    {
+      "model": "qwen3-0.6b-lora-r8",
+      "schema_valid": 1.0,
+      "policy_support": 0.92
+    }
+  ],
+  "decision": "REGISTER rank-8 custom_model bundle with SHA-256 lineage"
+}

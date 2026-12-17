@@ -1,3 +1,12 @@
+<!-- nav:start -->
+<p align="center">
+  <a href="../../README.md"><b>← Course Home</b></a> ·
+  <a href="../../docs/learning-story/README.md"><b>Learning Story Hub</b></a> ·
+  <a href="../../demos/module2-demos/m2-demo4-tune-lora-rank-select-checkpoints/README.md"><b>Guided Walkthrough (M2D4)</b></a> ·
+  <a href="../README.md"><b>Module 2 Exercises</b></a>
+</p>
+<!-- nav:end -->
+
 # Demo: Tune LoRA rank and select checkpoints in Azure ML
 
 [Course index](../../README.md) · [Setup](../../setup/README.md) · [Run guide](../../docs/run-demos.md)

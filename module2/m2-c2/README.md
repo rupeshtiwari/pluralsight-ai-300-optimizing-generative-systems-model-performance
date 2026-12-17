@@ -1,3 +1,12 @@
+<!-- nav:start -->
+<p align="center">
+  <a href="../../README.md"><b>← Course Home</b></a> ·
+  <a href="../../docs/learning-story/README.md"><b>Learning Story Hub</b></a> ·
+  <a href="../../demos/module2-demos/m2-demo1-fine-tune-domain-embeddings/README.md"><b>Guided Walkthrough (M2D1)</b></a> ·
+  <a href="../README.md"><b>Module 2 Exercises</b></a>
+</p>
+<!-- nav:end -->
+
 # Demo: Fine-tune domain embeddings in Azure ML
 
 [Course index](../../README.md) · [Setup](../../setup/README.md) · [Run guide](../../docs/run-demos.md)

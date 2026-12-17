@@ -1,3 +1,12 @@
+<!-- nav:start -->
+<p align="center">
+  <a href="../../README.md"><b>← Course Home</b></a> ·
+  <a href="../../docs/learning-story/README.md"><b>Learning Story Hub</b></a> ·
+  <a href="../../demos/module3-demos/m3-demo2-deploy-versioned-model/README.md"><b>Guided Walkthrough (M3D2)</b></a> ·
+  <a href="../README.md"><b>Module 3 Exercises</b></a>
+</p>
+<!-- nav:end -->
+
 # Demo: Deploy a versioned model to Azure ML
 
 [Course index](../../README.md) · [Setup](../../setup/README.md) · [Run guide](../../docs/run-demos.md)

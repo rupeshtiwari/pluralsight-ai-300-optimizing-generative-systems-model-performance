@@ -1,0 +1,17 @@
+{
+  "service": "Azure ML Endpoint Optimization (64 vs 96 max_new_tokens)",
+  "benchmark": [
+    {
+      "max_new_tokens": 64,
+      "p95_ms": 11400,
+      "ns922_revocation_clipped": true
+    },
+    {
+      "max_new_tokens": 96,
+      "p95_ms": 14800,
+      "ns922_revocation_clipped": false
+    }
+  ],
+  "final_test_ledger": ".state/consumed-final-tests/single-use-verified.json",
+  "decision": "FREEZE max_new_tokens=96 (P95 14,800 ms <= 30,000 ms ceiling)"
+}

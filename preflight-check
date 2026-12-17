@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Self-test for AI-300 learner repository: verifies template structure, demo steps, and offline contracts across all 11 demos.
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PY="$ROOT/.venv/bin/python3"
+[ -x "$PY" ] || PY="$(command -v python3)"
+
+usage() {
+  cat <<'USAGE'
+Usage: ./preflight-check [--all|--m1|--m2|--m3|--m1d1..--m3d4|--m1-demo1..--m3-demo4|--clip ai300-m102..ai300-m305]
+USAGE
+}
+
+demo_dir_for() {
+  case "$1" in
+    m1-demo1) echo "$ROOT/demos/module1-demos/m1-demo1-retrieval-chunk-cutoff-sweep" ;;
+    m1-demo2) echo "$ROOT/demos/module1-demos/m1-demo2-hybrid-search-semantic-reranking" ;;
+    m1-demo3) echo "$ROOT/demos/module1-demos/m1-demo3-evaluate-rag-variants" ;;
+    m2-demo1) echo "$ROOT/demos/module2-demos/m2-demo1-fine-tune-domain-embeddings" ;;
+    m2-demo2) echo "$ROOT/demos/module2-demos/m2-demo2-generate-version-synthetic-data" ;;
+    m2-demo3) echo "$ROOT/demos/module2-demos/m2-demo3-train-lora-adapter" ;;
+    m2-demo4) echo "$ROOT/demos/module2-demos/m2-demo4-tune-lora-rank-select-checkpoints" ;;
+    m3-demo1) echo "$ROOT/demos/module3-demos/m3-demo1-evaluate-fine-tuned-candidates" ;;
+    m3-demo2) echo "$ROOT/demos/module3-demos/m3-demo2-deploy-versioned-model" ;;
+    m3-demo3) echo "$ROOT/demos/module3-demos/m3-demo3-optimize-test-model-endpoint" ;;
+    m3-demo4) echo "$ROOT/demos/module3-demos/m3-demo4-monitor-canary-verify-rollback" ;;
+    *) return 1 ;;
+  esac
+}
+
+ALL_DEMOS=(
+  m1-demo1 m1-demo2 m1-demo3
+  m2-demo1 m2-demo2 m2-demo3 m2-demo4
+  m3-demo1 m3-demo2 m3-demo3 m3-demo4
+)
+
+arg="${1:---all}"
+targets=()
+scope_label="$arg"
+case "$arg" in
+  --all) targets=("${ALL_DEMOS[@]}"); scope_label="all" ;;
+  --m1) targets=(m1-demo1 m1-demo2 m1-demo3); scope_label="m1" ;;
+  --m2) targets=(m2-demo1 m2-demo2 m2-demo3 m2-demo4); scope_label="m2" ;;
+  --m3) targets=(m3-demo1 m3-demo2 m3-demo3 m3-demo4); scope_label="m3" ;;
+  --m1d1|--m1-demo1) targets=(m1-demo1); scope_label="m1-demo1" ;;
+  --m1d2|--m1-demo2) targets=(m1-demo2); scope_label="m1-demo2" ;;
+  --m1d3|--m1-demo3) targets=(m1-demo3); scope_label="m1-demo3" ;;
+  --m2d1|--m2-demo1) targets=(m2-demo1); scope_label="m2-demo1" ;;
+  --m2d2|--m2-demo2) targets=(m2-demo2); scope_label="m2-demo2" ;;
+  --m2d3|--m2-demo3) targets=(m2-demo3); scope_label="m2-demo3" ;;
+  --m2d4|--m2-demo4) targets=(m2-demo4); scope_label="m2-demo4" ;;
+  --m3d1|--m3-demo1) targets=(m3-demo1); scope_label="m3-demo1" ;;
+  --m3d2|--m3-demo2) targets=(m3-demo2); scope_label="m3-demo2" ;;
+  --m3d3|--m3-demo3) targets=(m3-demo3); scope_label="m3-demo3" ;;
+  --m3d4|--m3-demo4) targets=(m3-demo4); scope_label="m3-demo4" ;;
+  --clip)
+    clip="${2:-}"
+    case "$clip" in
+      ai300-m102) targets=(m1-demo1) ;;
+      ai300-m103) targets=(m1-demo2) ;;
+      ai300-m105) targets=(m1-demo3) ;;
+      ai300-m202) targets=(m2-demo1) ;;
+      ai300-m204) targets=(m2-demo2) ;;
+      ai300-m205) targets=(m2-demo3) ;;
+      ai300-m206) targets=(m2-demo4) ;;
+      ai300-m302) targets=(m3-demo1) ;;
+      ai300-m303) targets=(m3-demo2) ;;
+      ai300-m304) targets=(m3-demo3) ;;
+      ai300-m305) targets=(m3-demo4) ;;
+      *) echo "Unknown clip: $clip" >&2; exit 2 ;;
+    esac
+    scope_label="$clip" ;;
+  -h|--help) usage; exit 0 ;;
+  *) echo "Unknown option: $arg" >&2; usage >&2; exit 2 ;;
+esac
+
+cd "$ROOT"
+echo "[preflight-check] running offline contract & demo checks (scope=$scope_label)"
+if [ "$scope_label" = "all" ]; then
+  "$PY" scripts/check_source.py >/dev/null
+else
+  for id in "${targets[@]}"; do
+    "$PY" -m ai300.cli --demo "$id" check --offline >/dev/null
+  done
+fi
+
+for id in "${targets[@]}"; do
+  demo_dir="$(demo_dir_for "$id")"
+  for s in "$demo_dir"/steps/[0-9][0-9]-*.sh; do
+    [ -x "$s" ] || { echo "Step not executable: $s" >&2; exit 3; }
+    echo "[preflight-check] [$id] executing $(basename "$s")"
+    "$s" >/dev/null
+  done
+done
+echo "[preflight-check] PASS (scope=$scope_label, demos=${#targets[@]})"

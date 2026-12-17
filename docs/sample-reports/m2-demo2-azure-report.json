@@ -1,0 +1,12 @@
+{
+  "service": "Microsoft Foundry Synthetic Data -> Azure ML Data Assets",
+  "generated_pairs": 48,
+  "human_reviewed_approved": 36,
+  "rejected_policy_drift": 12,
+  "splits": {
+    "train": "NS-101..NS-404",
+    "val": "NS-417..NS-720",
+    "final_test": "NS-821..NS-1124"
+  },
+  "decision": "REGISTERED versioned train/val JSONL data assets in Azure ML"
+}

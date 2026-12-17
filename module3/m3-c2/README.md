@@ -1,3 +1,12 @@
+<!-- nav:start -->
+<p align="center">
+  <a href="../../README.md"><b>← Course Home</b></a> ·
+  <a href="../../docs/learning-story/README.md"><b>Learning Story Hub</b></a> ·
+  <a href="../../demos/module3-demos/m3-demo1-evaluate-fine-tuned-candidates/README.md"><b>Guided Walkthrough (M3D1)</b></a> ·
+  <a href="../README.md"><b>Module 3 Exercises</b></a>
+</p>
+<!-- nav:end -->
+
 # Demo: Evaluate fine-tuned candidates in Azure ML
 
 [Course index](../../README.md) · [Setup](../../setup/README.md) · [Run guide](../../docs/run-demos.md)
