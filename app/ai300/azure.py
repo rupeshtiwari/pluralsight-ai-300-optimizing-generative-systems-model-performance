@@ -112,7 +112,7 @@ class Azure:
         from openai import OpenAI
         from azure.identity import get_bearer_token_provider
         deployment=self.arm('GET',self.c['foundry_resource_id']+'/deployments/'+self.c['foundry_deployment'],version='2024-10-01')
-        actual=deployment['properties']['model']; require(actual['name']==self.c['foundry_model'] and actual['version']==self.c['foundry_version'],'Foundry deployment does not match frozen model/version.')
+        require(isinstance(self.c.get('foundry_model'),str) and bool(self.c['foundry_model'].strip()) and isinstance(self.c.get('foundry_version'),str) and bool(self.c['foundry_version'].strip()),'foundry_model and foundry_version must be explicitly declared.'); actual=(deployment.get('properties') or {}).get('model') or {}; require(actual.get('name')==self.c['foundry_model'] and actual.get('version')==self.c['foundry_version'],'Foundry deployment does not match frozen model/version.')
         key=os.getenv('AZURE_OPENAI_API_KEY') or get_bearer_token_provider(self.credential,'https://cognitiveservices.azure.com/.default')
         client=OpenAI(base_url=self.c['foundry_endpoint'],api_key=key,timeout=90,max_retries=1)
         instructions='Return only JSON with answer (string) and source_ids (array of source IDs). Answer using only the supplied policy evidence; if absent say insufficient evidence. Preserve every policy condition.'

@@ -176,37 +176,188 @@ class RetrievalDecisionContractTests(unittest.TestCase):
                 with patch.object(demos, "Azure", return_value=azure), self.assertRaisesRegex(core.Hold, "receipt hash mismatch"):
                     demos.model_evaluate(eval_run, 1)
 
-    def test_unbound_isolated_run_records_declared_config_unbound_and_tuned_adopt_updates_receipt(self):
+    def test_sf01_m3_rejects_unbound_declared_only_missing_or_stale_upstream_proof(self):
         with tempfile.TemporaryDirectory() as temp:
-            receipt_file = Path(temp) / ".state" / "retrieval-decision-receipt.json"
+            root = Path(temp)
+            receipt_file = root / ".state" / "retrieval-decision-receipt.json"
+            rep_file = root / "m1d3-step3-report.json"
+            rep_file.write_text('{"measured": true}')
             with patch.object(core, "retrieval_receipt_path", return_value=receipt_file):
+                # 1. Missing receipt: M3-D1 MUST reject declared-only adopted_retrieval
                 eval_run = SimpleNamespace(
-                    config={"adopted_retrieval": {"mode": "vector", "size": 128, "depth": 10, "field": "bge_vector"}},
+                    state={"run_id": "M3D1-RUN"},
+                    config={"adopted_retrieval": {"mode": "vector", "size": 128, "depth": 10, "field": "bge_vector", "cutoff": 0.45, "weight": 2.0, "k": 4, "policy_filter": "current"}},
                     spec={},
                     dependency=lambda *a: {"shortlisted_checkpoints": [{"output_uri": "a"}, {"output_uri": "b"}]},
                 )
                 azure = Mock()
                 azure.c = eval_run.config
                 azure.query.return_value = ([{"source_id": "s1", "content": "ok"}], [], 1)
-                with patch.object(demos, "Azure", return_value=azure),                      patch.object(demos, "validation", return_value=[{"query_id": "q", "question": "Q", "relevance": {"s1": 3}}]),                      patch.object(demos, "submit", return_value={}) as submit_mock:
+                with patch.object(demos, "Azure", return_value=azure), self.assertRaisesRegex(core.Hold, "Missing measured upstream retrieval decision receipt"):
                     demos.model_evaluate(eval_run, 1)
-                self.assertEqual(submit_mock.call_args.args[2]["retrieval_provenance"], "DECLARED_CONFIG_UNBOUND")
 
-                # m2-demo1 ADOPT writes tuned_vector receipt that m3-demo1 verifies
-                emb_run = SimpleNamespace(
-                    state={"run_id": "M2D1-RUN"},
-                    config={"adopted_retrieval": {"mode": "vector", "size": 128, "depth": 10, "field": "tuned_vector"}},
-                    dependency=lambda *a: {"decision": "ADOPT", "checkpoint_artifact": {"job_name": "j1", "output_path": temp}},
-                    previous=lambda n: {"job_name": "j1", "output_path": temp, "result_sha256": "abc"},
+                # 2. Record valid measured receipt with non-default cutoff/weight/k/policy_filter
+                m1_run = SimpleNamespace(state={"run_id": "M1D3-REAL"})
+                core.record_retrieval_decision_receipt(
+                    m1_run,
+                    "COLLECT_MORE_EVIDENCE",
+                    eval_run.config["adopted_retrieval"],
+                    {"difference_B_minus_A": 0.0},
+                    source_demo="m1-demo3",
+                    source_report_path=str(rep_file),
                 )
-                with patch.object(demos, "Azure", return_value=azure),                      patch.object(demos, "index_tuned_checkpoint", return_value=Mock()),                      patch.object(demos, "sweep", side_effect=[
-                         {"variants": {"minilm": {"ndcg_at_k": 0.5}, "bge": {"ndcg_at_k": 0.6}}},
-                         {"variants": {"tuned": {"ndcg_at_k": 0.8}}},
-                     ]):
-                    emb_report = demos.embedding_train(emb_run, 3)
-                self.assertEqual(emb_report["decision"], "ADOPT")
-                self.assertEqual(emb_report["retrieval_decision_receipt"]["settings"]["field"], "tuned_vector")
-                verified = core.verify_adopted_retrieval_receipt(emb_run)
-                self.assertEqual(verified["retrieval_provenance"], "VERIFIED_RETRIEVAL_RECEIPT")
+
+                # 3. Non-default control drift (cutoff, weight, k, policy_filter) MUST reject in M3-D1
+                for key, bad_val in [("cutoff", 0.6), ("weight", 1.0), ("k", 5), ("policy_filter", "all")]:
+                    drifted = copy.deepcopy(eval_run.config)
+                    drifted["adopted_retrieval"][key] = bad_val
+                    drifted_run = SimpleNamespace(state={"run_id": "M3D1"}, config=drifted, spec={}, dependency=eval_run.dependency)
+                    azure.c = drifted
+                    with self.subTest(drift_key=key), patch.object(demos, "Azure", return_value=azure), self.assertRaisesRegex(core.Hold, "does not match retained retrieval decision receipt"):
+                        demos.model_evaluate(drifted_run, 1)
+
+                # 4. Stale/tampered upstream report fails closed
+                rep_file.write_text('{"measured": "tampered"}')
+                azure.c = eval_run.config
+                with patch.object(demos, "Azure", return_value=azure), self.assertRaisesRegex(core.Hold, "source_report_sha256 changed"):
+                    demos.model_evaluate(eval_run, 1)
+
+                # 5. Missing upstream report file fails closed
+                rep_file.unlink()
+                with patch.object(demos, "Azure", return_value=azure), self.assertRaisesRegex(core.Hold, "missing or stale upstream source_report_path"):
+                    demos.model_evaluate(eval_run, 1)
+
+    def test_sf01_m1_to_m2_to_m3_continuity_tuned_adopt_and_reject_guards(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            receipt_file = root / ".state" / "retrieval-decision-receipt.json"
+            m1_dir = root / "m1d3"
+            m1_dir.mkdir()
+            with patch.object(core, "retrieval_receipt_path", return_value=receipt_file):
+                # M1-D3 ignores unrelated declared adopted_retrieval and binds measured arm A
+                questions = demos.validation()
+                run_m1 = SimpleNamespace(
+                    path=m1_dir,
+                    attempt=m1_dir / "step3",
+                    state={"run_id": "M1D3-RUN"},
+                    spec={"sessions": 4, "primary_metric": "manual_answer_support", "stop_rule": "fixed_sessions_no_early_efficacy", "policy_filter": "current"},
+                    config={"foundry_deployment": "dep", "foundry_version": "ver", "adopted_retrieval": {"mode": "semantic", "size": 192, "depth": 50, "field": "tuned_vector"}},
+                    save=Mock(),
+                )
+                run_m1.attempt.mkdir()
+                exp = demos.ab_experiment_contract(run_m1)
+                sessions = [{"status": "COMPLETED", "query_id": questions[i]["query_id"], "outcome": {"status": "COMPLETED", "query_id": questions[i]["query_id"], "arm": "A" if i % 2 == 0 else "B"}} for i in range(4)]
+                obs = run_m1.path / "ab-observations.json"
+                core.write(obs, {"experiment_contract_sha256": exp["sha256"], "sessions": sessions})
+                run_m1.state["ab_observations"] = {"path": str(obs), "sha256": core.digest(obs)}
+                for name in ("ab-exposures.jsonl", "ab-outcomes.jsonl", "rag-ab-review.jsonl"):
+                    (run_m1.path / name).write_text("")
+                reviewed = {"rows": [s["outcome"] for s in sessions], "by_variant": {"A": {"manual_answer_support": 0.5}, "B": {"manual_answer_support": 0.75}}}
+                azure = Mock()
+                azure.track.return_value = {}
+                with patch.object(demos, "Azure", return_value=azure), patch.object(demos, "manual_review", return_value=reviewed), patch.object(demos, "summarize", return_value={}):
+                    m1_rep = demos.rag_ab(run_m1, 3)
+                self.assertEqual(m1_rep["decision"], "COLLECT_MORE_EVIDENCE")
+                self.assertEqual(m1_rep["retained_baseline_settings"]["size"], 64)
+                self.assertEqual(m1_rep["retained_baseline_settings"]["field"], "mini_vector")
+                self.assertEqual(m1_rep["retained_baseline_settings"]["policy_filter"], "current")
+
+                # M2-D1 REJECT candidate keeps baseline and blocks tuned_vector in M3
+                emb_attempt = root / "m2d1_rej"
+                emb_attempt.mkdir()
+                emb_run = SimpleNamespace(
+                    state={"run_id": "M2D1-REJ"},
+                    attempt=emb_attempt,
+                    config={"adopted_retrieval": {"mode": "vector", "size": 64, "depth": 10, "cutoff": None, "weight": 1.0, "k": 5, "policy_filter": "current", "field": "mini_vector"}},
+                    previous=lambda n: {"job_name": "j-rej", "output_path": temp, "result_sha256": "abc"},
+                )
+                sweep_calls = []
+                def fake_sweep(a, variants, **kwargs):
+                    sweep_calls.append(variants)
+                    if "tuned" in variants:
+                        return {"variants": {"tuned": {"ndcg_at_k": 0.4}}}
+                    return {"variants": {"minilm": {"ndcg_at_k": 0.6}, "bge": {"ndcg_at_k": 0.7}}}
+                with patch.object(demos, "Azure", return_value=azure), patch.object(demos, "index_tuned_checkpoint", return_value=Mock()), patch.object(demos, "sweep", side_effect=fake_sweep):
+                    rej_rep = demos.embedding_train(emb_run, 3)
+                self.assertEqual(rej_rep["decision"], "REJECT")
+                self.assertEqual(rej_rep["retrieval_decision_receipt"]["decision"], "RETAIN_BASELINE")
+                self.assertIsNone(rej_rep["retrieval_decision_receipt"]["tuned_checkpoint_id"])
+
+                # Attempting tuned_vector downstream after REJECT fails
+                bad_m3 = SimpleNamespace(
+                    config={"adopted_retrieval": {"mode": "vector", "size": 64, "depth": 10, "policy_filter": "current", "field": "tuned_vector"}},
+                    spec={},
+                    dependency=lambda *a: {"decision": "ADOPT", "checkpoint_artifact": {"job_name": "j-rej"}},
+                )
+                azure.c = bad_m3.config
+                with self.assertRaisesRegex(core.Hold, "does not match retained retrieval decision receipt"):
+                    demos.prepare_retrieval(SimpleNamespace(c=bad_m3.config, run=bad_m3, prepare_index=Mock()))
+
+                # M2-D1 ADOPT passes exact non-default controls and preserves tuned_checkpoint_id for M3
+                emb_attempt2 = root / "m2d1_ok"
+                emb_attempt2.mkdir()
+                emb_run2 = SimpleNamespace(
+                    state={"run_id": "M2D1-OK"},
+                    attempt=emb_attempt2,
+                    config={"adopted_retrieval": {"mode": "vector", "size": 64, "depth": 15, "cutoff": 0.42, "weight": 1.5, "k": 4, "policy_filter": "current", "field": "tuned_vector"}},
+                    previous=lambda n: {"job_name": "j-adopt", "output_path": temp, "result_sha256": "xyz"},
+                )
+                # First update M1 receipt controls to match M2-D1 non-default controls for continuity check
+                m1_rep_file = m1_dir / "step3" / "m1-demo3-measured-evidence.json"
+                core.record_retrieval_decision_receipt(run_m1, "COLLECT_MORE_EVIDENCE", {"mode": "vector", "size": 64, "depth": 15, "cutoff": 0.42, "weight": 1.5, "k": 4, "policy_filter": "current", "field": "mini_vector"}, source_demo="m1-demo3")
+                sweep_calls.clear()
+                with patch.object(demos, "Azure", return_value=azure), patch.object(demos, "index_tuned_checkpoint", return_value=Mock()), patch.object(demos, "sweep", side_effect=[
+                    {"variants": {"minilm": {"ndcg_at_k": 0.5}, "bge": {"ndcg_at_k": 0.6}}},
+                    {"variants": {"tuned": {"ndcg_at_k": 0.85}}},
+                ]):
+                    ok_rep = demos.embedding_train(emb_run2, 3)
+                self.assertEqual(ok_rep["decision"], "ADOPT")
+                rec2 = ok_rep["retrieval_decision_receipt"]
+                self.assertEqual(rec2["tuned_checkpoint_id"], "j-adopt")
+                self.assertEqual(rec2["settings"]["cutoff"], 0.42)
+                self.assertEqual(rec2["settings"]["weight"], 1.5)
+                self.assertEqual(rec2["settings"]["k"], 4)
+                self.assertEqual(rec2["settings"]["policy_filter"], "current")
+                self.assertEqual(rec2["field_transition"], "mini_vector -> tuned_vector")
+
+                # M3 model_deploy blocks missing retrieval_provenance
+                bad_deploy = SimpleNamespace(dependency=lambda *a: {"decision": "PASS"})
+                with patch.object(demos, "Azure", return_value=azure), self.assertRaisesRegex(core.Hold, "verified upstream retrieval receipt"):
+                    demos.model_deploy(bad_deploy, 1)
+
+    def test_sf04_model_substitution_approval_and_identity_mismatch_rejection(self):
+        from ai300 import cli
+        from ai300.azure import Azure
+        contract = core.read(core.ROOT / "course-contract.json")
+        approval = contract["model_substitution_approval"]
+        self.assertEqual(approval["status"], "OWNER_APPROVED_SUBSTITUTION")
+        self.assertEqual(approval["approved_by"], "Rupesh Tiwari")
+        self.assertEqual(approval["canonical_outline_model"], "gpt-5.6-luna")
+        self.assertEqual(approval["configured_deployment_model"], "gpt-5.4-mini")
+        self.assertTrue(approval["require_deployment_identity_match"])
+
+        # check_config rejects mismatched version for gpt-5.4-mini
+        base_cfg = core.read(core.ROOT / "config.example.json")
+        for k in list(base_cfg):
+            if isinstance(base_cfg[k], str) and "REPLACE" in base_cfg[k]:
+                base_cfg[k] = "offline-val"
+        base_cfg["model_revisions"] = {m: "a" * 40 for m in base_cfg["model_revisions"]}
+        base_cfg["foundry_model"] = "gpt-5.4-mini"
+        base_cfg["foundry_version"] = "2099-01-01"
+        with tempfile.TemporaryDirectory() as temp:
+            cfg_p = Path(temp) / "config.local.json"
+            core.write(cfg_p, base_cfg)
+            with patch.object(cli, "config_path", return_value=cfg_p), patch("importlib.util.find_spec", return_value=object()), patch("ai300.versioning.client_versions", return_value={}):
+                with self.assertRaisesRegex(core.Hold, "Foundry version mismatch"):
+                    cli.check_config("m1-demo3")
+
+        # Azure.generate rejects deployment readback model/version mismatch
+        run = SimpleNamespace(config={"foundry_resource_id": "/f", "foundry_deployment": "dep", "foundry_model": "gpt-5.4-mini", "foundry_version": "2026-03-17"})
+        az = Azure(run)
+        az.arm = Mock(return_value={"properties": {"model": {"name": "gpt-5.4-mini", "version": "wrong-ver"}}})
+        fake_modules = {"openai": SimpleNamespace(OpenAI=Mock()), "azure": SimpleNamespace(identity=SimpleNamespace(get_bearer_token_provider=Mock())), "azure.identity": SimpleNamespace(get_bearer_token_provider=Mock())}
+        with patch.dict("sys.modules", fake_modules), self.assertRaisesRegex(core.Hold, "Foundry deployment does not match frozen model/version"):
+            az.generate("Q", [])
+
 
 if __name__=='__main__':unittest.main()

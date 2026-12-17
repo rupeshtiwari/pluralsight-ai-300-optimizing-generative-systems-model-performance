@@ -176,7 +176,7 @@ Open `app/ai300/demos.py:synthetic_data` in VS Code (file and named function). R
 
 After step1, open review.jsonl in VS Code. Compare every example with its exact training-source document; fill ACCEPT or REJECT, a reason and reviewer. Do not alter hashes or auto-approve.
 
-A source check, completed job, passing validation gate, frozen final test and rollback proof are distinct states. If a gate rejects a candidate, retain the baseline and inspect individual failures. Canary step3 can stop promotion; still run step4 to exercise baseline restoration.
+A source check, completed job, passing validation gate, frozen final test and rollback proof are distinct states. If a gate rejects a candidate, retain the baseline and inspect individual failures.
 
 ## Cleanup and Evidence Retention
 

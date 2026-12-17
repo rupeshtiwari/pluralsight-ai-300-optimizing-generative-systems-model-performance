@@ -5,6 +5,7 @@ cd "$ROOT"
 REPORT="${AI300_DEMO_REPORT_DIR:-$ROOT/app/docs/sample-reports}/m3-demo2-azure-report.json"
 [ -f "$REPORT" ] || REPORT="$ROOT/app/docs/sample-reports/m3-demo2-azure-report.json"
 bash "$ROOT/module3/demo2-deploy-versioned-model/scripts/preflight_check.sh" --offline >/dev/null
+echo "[OFFLINE SAMPLE] Sanitized sample report preview — NOT live Azure execution."
 python3 - "$REPORT" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))

@@ -160,7 +160,7 @@ Open `app/ai300/demos.py:model_evaluate` in VS Code (file and named function). R
 
 **Result:** the terminal prints the exact retained report path. Open `step-1-<attempt>/report.json` in your run folder; inspect `raw/` beside it. Expected field names: `job_name`, `config`, `inputs`. These are contracts, not promised values.
 
-**Decision and failure action:** Before step3, complete model-validation-review.jsonl for base and both adapters. The evaluation uses the adopted retrieval output, including the exact retained tuned checkpoint when selected. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
+**Decision and failure action:** Before Step 3, complete model-validation-review.jsonl for base and both adapters. The evaluation uses the adopted retrieval output, including the exact retained tuned checkpoint when selected. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
 <a id="step-2"></a>
 
 ### Step 2 — Inspect the completed job in MLflow, comparing task correctness, answer support, and schema validity by query type and reading concrete failures
@@ -171,7 +171,7 @@ Open `app/ai300/demos.py:model_evaluate` in VS Code (file and named function). R
 
 **Result:** the terminal prints the exact retained report path. Open `step-2-<attempt>/report.json` in your run folder; inspect `raw/` beside it. Expected field names: `status`, `failure_rows`, `result`, `manual_review_path`. These are contracts, not promised values.
 
-**Decision and failure action:** Before step3, complete model-validation-review.jsonl for base and both adapters. The evaluation uses the adopted retrieval output, including the exact retained tuned checkpoint when selected. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
+**Decision and failure action:** Before Step 3, complete model-validation-review.jsonl for base and both adapters. The evaluation uses the adopted retrieval output, including the exact retained tuned checkpoint when selected. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
 <a id="step-3"></a>
 
 ### Step 3 — Select the candidate against the validation gates and record the job, dataset, configuration, and per-example results
@@ -182,13 +182,13 @@ Open `app/ai300/demos.py:model_evaluate` in VS Code (file and named function). R
 
 **Result:** the terminal prints the exact retained report path. Open `step-3-<attempt>/report.json` in your run folder; inspect `raw/` beside it. Expected field names: `decision`, `gate_checks`, `base`, `candidate`, `evaluation_job`, `validation_hash`, `manual_semantic_review`. These are contracts, not promised values.
 
-**Decision and failure action:** Before step3, complete model-validation-review.jsonl for base and both adapters. The evaluation uses the adopted retrieval output, including the exact retained tuned checkpoint when selected. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
+**Decision and failure action:** Before Step 3, complete model-validation-review.jsonl for base and both adapters. The evaluation uses the adopted retrieval output, including the exact retained tuned checkpoint when selected. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
 
 ## Interpretation and Next Action
 
-Before step3, complete model-validation-review.jsonl for base and both adapters. The evaluation uses the adopted retrieval output, including the exact retained tuned checkpoint when selected.
+Before Step 3, complete model-validation-review.jsonl for base and both adapters. The evaluation uses the adopted retrieval output, including the exact retained tuned checkpoint when selected.
 
-A source check, completed job, passing validation gate, frozen final test and rollback proof are distinct states. If a gate rejects a candidate, retain the baseline and inspect individual failures. Canary step3 can stop promotion; still run step4 to exercise baseline restoration.
+A source check, completed job, passing validation gate, frozen final test and rollback proof are distinct states. If a gate rejects a candidate, retain the baseline and inspect individual failures.
 
 ## Cleanup and Evidence Retention
 

@@ -174,7 +174,7 @@ Open `app/ai300/demos.py:hybrid_search` in VS Code (file and named function). Re
 
 Inspect RRF and semantic reranker scores separately. A candidate is adopted only with improved relevance, no query-type Recall@k or nDCG@k regression and latency inside the declared budget.
 
-A source check, completed job, passing validation gate, frozen final test and rollback proof are distinct states. If a gate rejects a candidate, retain the baseline and inspect individual failures. Canary step3 can stop promotion; still run step4 to exercise baseline restoration.
+A source check, completed job, passing validation gate, frozen final test and rollback proof are distinct states. If a gate rejects a candidate, retain the baseline and inspect individual failures.
 
 ## Cleanup and Evidence Retention
 

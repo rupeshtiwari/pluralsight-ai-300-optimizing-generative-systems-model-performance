@@ -180,7 +180,7 @@ Before the first retrieval, `rag_ab` retains `ab-experiment-contract.json` in th
 
 Review both per-example variants and all synthetic-session outcomes manually. The fixed session count and response settings are declared before the run; repeated questions cannot establish real-user improvement.
 
-A source check, completed job, passing validation gate, frozen final test and rollback proof are distinct states. If a gate rejects a candidate, retain the baseline and inspect individual failures. Canary step3 can stop promotion; still run step4 to exercise baseline restoration.
+A source check, completed job, passing validation gate, frozen final test and rollback proof are distinct states. If a gate rejects a candidate, retain the baseline and inspect individual failures.
 
 ## Cleanup and Evidence Retention
 

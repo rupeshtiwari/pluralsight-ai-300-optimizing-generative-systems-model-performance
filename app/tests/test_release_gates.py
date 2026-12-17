@@ -31,13 +31,16 @@ class DeclaredGatesTests(unittest.TestCase):
         with patch.object(demos,'metric_values',return_value=[]):self.assertFalse(all(demos.resource_checks({},run,['candidate']).values()))
         with patch.object(demos,'metric_values',return_value=[80]):self.assertTrue(all(demos.resource_checks({},run,['candidate']).values()))
     def test_tuned_adoption_restores_the_retained_checkpoint(self):
-        proof={'decision':'ADOPT','checkpoint_artifact':{'job_name':'OFFLINE','output_path':'OFFLINE'}}
-        run=SimpleNamespace(dependency=Mock(return_value=proof));a=SimpleNamespace(c={'adopted_retrieval':{'field':'tuned_vector','size':64}},run=run,prepare_index=Mock())
-        with patch.object(demos,'index_tuned_checkpoint',return_value='OFFLINE-ENCODER') as restore:
-            settings,encoder=demos.prepare_retrieval(a)
-            self.assertEqual((settings['size'],encoder),(64,'OFFLINE-ENCODER'));restore.assert_called_once_with(a,proof['checkpoint_artifact'])
-        run.dependency.return_value={'decision':'REJECT'}
-        with self.assertRaises(core.Hold):demos.prepare_retrieval(a)
+        with tempfile.TemporaryDirectory() as temp:
+            rfile=Path(temp)/'.state/retrieval-decision-receipt.json'; rep=Path(temp)/'m2d1-report.json'; rep.write_text('{}')
+            proof={'decision':'ADOPT','checkpoint_artifact':{'job_name':'OFFLINE','output_path':'OFFLINE'}}
+            run=SimpleNamespace(state={'run_id':'M2D1'},dependency=Mock(return_value=proof));a=SimpleNamespace(c={'adopted_retrieval':{'field':'tuned_vector','size':64}},run=run,prepare_index=Mock())
+            with patch.object(core,'retrieval_receipt_path',return_value=rfile),patch.object(demos,'index_tuned_checkpoint',return_value='OFFLINE-ENCODER') as restore:
+                core.record_retrieval_decision_receipt(run,'ADOPT',a.c['adopted_retrieval'],source_demo='m2-demo1',source_report_path=str(rep),tuned_checkpoint_id='OFFLINE')
+                settings,encoder=demos.prepare_retrieval(a)
+                self.assertEqual((settings['size'],encoder),(64,'OFFLINE-ENCODER'));restore.assert_called_once_with(a,proof['checkpoint_artifact'])
+            run.dependency.return_value={'decision':'REJECT'}
+            with patch.object(core,'retrieval_receipt_path',return_value=rfile),self.assertRaises(core.Hold):demos.prepare_retrieval(a)
     def test_embedding_proof_survives_baseline_to_tuned_adoption_at_same_chunk_size(self):
         original={'adopted_retrieval':{'field':'mini_vector','mode':'vector','size':128}}
         adopted={'adopted_retrieval':{'field':'tuned_vector','mode':'hybrid','size':128}}
@@ -69,7 +72,7 @@ class DeclaredGatesTests(unittest.TestCase):
 
     def test_passing_canary_is_eligible_and_failed_canary_restores_immediately(self):
         config={'subscription_id':'s','resource_group':'r','workspace':'w','endpoint':'ai300-offline','candidate_deployment':'candidate','baseline_deployment':'baseline'}
-        frozen={'model_identity':{'id':'c'},'baseline_model_identity':{'id':'b'},'deployment_snapshot':{},'baseline_deployment_snapshot':{},'max_new_tokens':64}
+        frozen={'retrieval_provenance':'VERIFIED_RETRIEVAL_RECEIPT','model_identity':{'id':'c'},'baseline_model_identity':{'id':'b'},'deployment_snapshot':{},'baseline_deployment_snapshot':{},'max_new_tokens':64}
         for score in (1,.5):
             rows=[{**row(kind,score if d=='candidate' else 1),'deployment':d} for d in ('candidate','baseline') for kind in ('general','exact_identifier','paraphrase')]
             run=SimpleNamespace(config=config,spec={'latency_budget_ms':30000,'minimum_by_query_type':{k:1 for k in ('general','exact_identifier','paraphrase')},'quality_gates':{'manual_correctness':.75,'manual_answer_support':.75,'schema_validity':1}},raw=Mock(),dependency=lambda *a:{'release_decision':'PASS','frozen_release':frozen},previous=lambda n:{'rows':rows} if n==1 else {'metric_snapshot':{}},state={})
@@ -89,7 +92,7 @@ class DeclaredGatesTests(unittest.TestCase):
 
     def test_recovery_retry_preserves_observed_workload_and_metric_window(self):
         config={'subscription_id':'s','resource_group':'r','workspace':'w','endpoint':'ai300-offline','baseline_deployment':'baseline','candidate_deployment':'candidate'}
-        frozen={'deployment_snapshot':{},'baseline_deployment_snapshot':{},'baseline_model_identity':{'id':'b'},'model_identity':{'id':'c'},'max_new_tokens':64}
+        frozen={'retrieval_provenance':'VERIFIED_RETRIEVAL_RECEIPT','deployment_snapshot':{},'baseline_deployment_snapshot':{},'baseline_model_identity':{'id':'b'},'model_identity':{'id':'c'},'max_new_tokens':64}
         with tempfile.TemporaryDirectory() as temp:
             path=Path(temp);record=path/'rollback-recovery-observations.json'
             recovery={'window_start':'2026-11-02T12:00:00+00:00','window_end':'2026-11-02T12:02:00+00:00','window_complete':True,'rows':[{**row(kind),'query_id':kind+str(i),'model_identity':{'id':'b'},'deployment':'baseline'} for kind in ('general','exact_identifier','paraphrase') for i in range(2)]}

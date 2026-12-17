@@ -162,6 +162,14 @@ Open `app/ai300/demos.py:canary_rollback` in VS Code (file and named function). 
 | Step 3 | `./module3/demo4-monitor-canary-and-verify-rollback/scripts/lab-step.sh 3` | TO2 · EO2c · EO2d (canary promotion gate) | Verifies semantic, resource, and latency gates or stops promotion and restores 100% baseline. |
 | Step 4 | `./module3/demo4-monitor-canary-and-verify-rollback/scripts/lab-step.sh 4` | TO2 · EO2d (100% rollback verification) | Restores 100% baseline traffic, verifies routed identity and recovery gates, and proves safe rollback. |
 
+## Timing & Off-Camera Workload Choreography
+
+- **Approved Clip Budget (`5 minutes`) & Observation Windows:** Genuine `90/10` canary traffic (`requests=60`, `>=120s`), Azure Monitor `PT1M` bucket ingestion, and `100%` baseline rollback recovery observation (`>=120s`) exceed the `5-minute` clip duration and require human semantic review between steps.
+- **Off-Camera Execution, Clean Cuts & Authentic Run Evidence:** Run `prepare-alert`, Step 1 `90/10` canary traffic + Azure Monitor ingestion wait, and Step 4 initial recovery workload **off-camera** where needed, retaining the genuine `run_id` and UTC telemetry windows (`canary_started_at`..`canary_finished_at`, `rollback-recovery-observations.json`). Clean cuts occur after Step 1 traffic capture, Step 2 telemetry readback, and Step 4 recovery capture.
+- **Exact Human-Review `HOLD` Checkpoints & Resumption:**
+  1. **Before Step 3 (`canary-review.jsonl`):** Complete `correct`, `supported`, `reason`, `reviewer` for every routed canary row in `canary-review.jsonl`, then run `./module3/demo4-monitor-canary-and-verify-rollback/scripts/lab-step.sh 3`.
+  2. **During Step 4 (`rollback-recovery-review.jsonl`):** Step 4 restores `100%` baseline traffic and writes `rollback-recovery-observations.json`, then stops at `HOLD` for human review. Fill `rollback-recovery-review.jsonl` in VS Code and resume the **same Step 4** without replaying traffic: `./module3/demo4-monitor-canary-and-verify-rollback/scripts/lab-step.sh 4` (or `./run-live-validation --demo m3-demo4 --resume --confirm-live`).
+
 ## Approved Live Azure Lab Steps (4 Steps)
 
 <a id="step-1"></a>
@@ -174,7 +182,7 @@ Open `app/ai300/demos.py:canary_rollback` in VS Code (file and named function). 
 
 **Result:** the terminal prints the exact retained report path. Open `step-1-<attempt>/report.json` in your run folder; inspect `raw/` beside it. Expected field names: `traffic`, `rows`, `sample_counts`, `manual_review_path`. These are contracts, not promised values.
 
-**Decision and failure action:** Step1 sends bounded90/10 routed traffic until each deployment/query type meets its declared sample minimum, or restores baseline on failure. Step2 only reads the prepared alert and actual metric window. Before step3, complete canary-review.jsonl. Step4 always restores100percent baseline, even when every gate passes. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
+**Decision and failure action:** Step 1 sends bounded 90/10 routed traffic until each deployment/query type meets its declared sample minimum, or restores baseline on failure. Step 2 only reads the prepared alert and actual metric window. Before Step 3, complete canary-review.jsonl. Step 4 always restores 100 percent baseline, even when every gate passes. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
 <a id="step-2"></a>
 
 ### Step 2 — Inspect Request Latency P95 split by deployment, Requests Per Minute split by deployment and status-code class, and the prepared Azure Monitor alert rule on Request Latency P95
@@ -185,7 +193,7 @@ Open `app/ai300/demos.py:canary_rollback` in VS Code (file and named function). 
 
 **Result:** the terminal prints the exact retained report path. Open `step-2-<attempt>/report.json` in your run folder; inspect `raw/` beside it. Expected field names: `alert_id`, `alert`, `metric_snapshot`, `telemetry_status`. These are contracts, not promised values.
 
-**Decision and failure action:** Step1 sends bounded90/10 routed traffic until each deployment/query type meets its declared sample minimum, or restores baseline on failure. Step2 only reads the prepared alert and actual metric window. Before step3, complete canary-review.jsonl. Step4 always restores100percent baseline, even when every gate passes. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
+**Decision and failure action:** Step 1 sends bounded 90/10 routed traffic until each deployment/query type meets its declared sample minimum, or restores baseline on failure. Step 2 only reads the prepared alert and actual metric window. Before Step 3, complete canary-review.jsonl. Step 4 always restores 100 percent baseline, even when every gate passes. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
 <a id="step-3"></a>
 
 ### Step 3 — Check the candidate’s canary responses and serving metrics against the predeclared gates, and stop promotion on any failure
@@ -196,7 +204,7 @@ Open `app/ai300/demos.py:canary_rollback` in VS Code (file and named function). 
 
 **Result:** the terminal prints the exact retained report path. Open `step-3-<attempt>/report.json` in your run folder; inspect `raw/` beside it. Expected field names: `decision`, `failed_gates`, `gate_checks`, `manual_semantic_review`. These are contracts, not promised values.
 
-**Decision and failure action:** Step1 sends bounded90/10 routed traffic until each deployment/query type meets its declared sample minimum, or restores baseline on failure. Step2 only reads the prepared alert and actual metric window. Before step3, complete canary-review.jsonl. Step4 always restores100percent baseline, even when every gate passes. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
+**Decision and failure action:** Step 1 sends bounded 90/10 routed traffic until each deployment/query type meets its declared sample minimum, or restores baseline on failure. Step 2 only reads the prepared alert and actual metric window. Before Step 3, complete canary-review.jsonl. Step 4 always restores 100 percent baseline, even when every gate passes. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
 <a id="step-4"></a>
 
 ### Step 4 — Exercise the rollback path by restoring 100 percent traffic to the baseline, then verify the routed model identity and responses before the promotion decision
@@ -211,11 +219,11 @@ Rollback is verified only after the baseline passes the unchanged quality, per-q
 
 **Result:** the terminal prints the exact retained report path. Open `step-4-<attempt>/report.json` in your run folder; inspect `raw/` beside it. Expected field names: `traffic`, `rollback_verified`, `routed_responses`, `recovery_metrics`. These are contracts, not promised values.
 
-**Decision and failure action:** Step1 sends bounded90/10 routed traffic until each deployment/query type meets its declared sample minimum, or restores baseline on failure. Step2 only reads the prepared alert and actual metric window. Before step3, complete canary-review.jsonl. Step4 always restores100percent baseline, even when every gate passes. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
+**Decision and failure action:** Step 1 sends bounded 90/10 routed traffic until each deployment/query type meets its declared sample minimum, or restores baseline on failure. Step 2 only reads the prepared alert and actual metric window. Before Step 3, complete canary-review.jsonl. Step 4 always restores 100 percent baseline, even when every gate passes. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
 
 ## Interpretation and Next Action
 
-Step1 sends bounded90/10 routed traffic until each deployment/query type meets its declared sample minimum, or restores baseline on failure. Step2 only reads the prepared alert and actual metric window. Before step3, complete canary-review.jsonl. Step4 always restores100percent baseline, even when every gate passes.
+Step 1 sends bounded 90/10 routed traffic until each deployment/query type meets its declared sample minimum, or restores baseline on failure. Step 2 only reads the prepared alert and actual metric window. Before Step 3, complete canary-review.jsonl. Step 4 always restores 100 percent baseline, even when every gate passes.
 
 A source check, completed job, passing validation gate, frozen final test and rollback proof are distinct states. If a gate rejects a candidate, retain the baseline and inspect individual failures. Canary step3 can stop promotion; still run step4 to exercise baseline restoration.
 

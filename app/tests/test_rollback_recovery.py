@@ -14,7 +14,7 @@ class RollbackRecoveryTests(unittest.TestCase):
             root=Path(temp)
             config={'subscription_id':'offline','resource_group':'offline','workspace':'offline','endpoint':'ai300-offline','baseline_deployment':'baseline','candidate_deployment':'candidate'}
             spec={**core.read(core.ROOT/'configs/m3-demo4.json'),'minimum_observation_seconds':0};identity={'model':'baseline-version'}
-            frozen={'deployment_snapshot':{},'baseline_deployment_snapshot':{},'baseline_model_identity':identity,'model_identity':{'model':'candidate-version'},'max_new_tokens':64}
+            frozen={'retrieval_provenance':'VERIFIED_RETRIEVAL_RECEIPT','deployment_snapshot':{},'baseline_deployment_snapshot':{},'baseline_model_identity':identity,'model_identity':{'model':'candidate-version'},'max_new_tokens':64}
             rows=[{'query_id':kind+str(i),'query_type':kind,'question':'Offline question','supplied_context':[],'reference_response':{'answer':'Offline answer','source_ids':[]},'raw_response':{'answer':'Offline answer','source_ids':[]},'schema_validity':schema,'latency_ms':10,'output_tokens':2,'deployment':'baseline','model_identity':identity} for kind in ('general','exact_identifier','paraphrase') for i in range(count)]
             workload={'rows':rows,'window_start':'2026-11-02T12:00:00+00:00','window_end':'2026-11-02T12:02:00+00:00','window_complete':True}
             run=SimpleNamespace(path=root,state={'canary_started_at':'OFFLINE','baseline_safety_restored':False},config=config,spec=spec,save=Mock(),raw=Mock(),dependency=lambda *a:{'release_decision':'PASS','frozen_release':frozen},previous=lambda n:{'decision':'ELIGIBLE_PENDING_ROLLBACK'})

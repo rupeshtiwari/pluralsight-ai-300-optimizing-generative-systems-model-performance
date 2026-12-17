@@ -130,7 +130,7 @@ Open `app/ai300/demos.py:retrieval_chunks` in VS Code (file and named function).
 
 | Step | Live Command | Outline LO & Sub-Element (TO*/EO*) | What This Proves & Engineering Decision |
 |---|---|---|---|
-| Step 1 | `./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-step.sh 1` | TO1 · EO1a (chunk_size pre-filter) | Proves 64/128/192-token chunking preserves policy clauses without cross-contamination; sets candidate chunk_size. |
+| Step 1 | `./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-step.sh 1` | TO1 · EO1a (chunk_size pre-filter) | Compares whether chunk boundaries preserve complete policy clauses across candidate sizes (64, 128, 192 tokens) without cross-contamination; measures Recall@k and boundary_failure per size. |
 | Step 2 | `./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-step.sh 2` | TO1 · EO1a (cosine similarity & cutoff) | Proves single-vector score-to-cosine conversion and cutoff filtering; sets candidate depth and similarity threshold. |
 | Step 3 | `./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-step.sh 3` | TO1 · EO1a (recall vs boundary vs latency) | Proves whether Recall@k improves inside latency_budget_ms without boundary failures; selects winning chunk/cutoff config. |
 
@@ -174,7 +174,7 @@ Open `app/ai300/demos.py:retrieval_chunks` in VS Code (file and named function).
 
 The selection must fit the declared p95 latency budget. Chunk size, candidate depth and cutoff comparisons retain their exact settings; a rejected cutoff cannot be disguised as server-side filtering.
 
-A source check, completed job, passing validation gate, frozen final test and rollback proof are distinct states. If a gate rejects a candidate, retain the baseline and inspect individual failures. Canary step3 can stop promotion; still run step4 to exercise baseline restoration.
+A source check, completed job, passing validation gate, frozen final test and rollback proof are distinct states. If a gate rejects a candidate, retain the baseline and inspect individual failures.
 
 ## Cleanup and Evidence Retention
 

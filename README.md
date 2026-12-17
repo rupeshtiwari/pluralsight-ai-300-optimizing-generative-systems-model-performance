@@ -61,11 +61,12 @@ What real-world application are you optimizing? You operate the **Enterprise Acc
   <a href="module3/demo4-monitor-canary-and-verify-rollback/README.md"><img src="https://img.shields.io/badge/Module%203%20Demo%204-Canary_%26_Rollback-02E088?style=for-the-badge" alt="Module 3 Demo 4"></a>
 </p>
 
-## Course Outline & Azure Foundry Model Availability Note
+## Course Outline & Azure Foundry Model Substitution Gate
 
-- **Course Outline Specification (`P037`, `P047`, `P092`, `P127`):** The approved Pluralsight course outline specifies **`gpt-5.6-luna` (version `2026-07-09`)** in Microsoft Foundry, explicitly called strictly by deployment name (`foundry_deployment` per `P047`) *"so learners can move to a newer model version without code changes"* (the outline also records planned author repo slug `pluralsight-author-14-ai-300-optimizing-generative-systems-model-performance` in `P042` vs this published learner repository `pluralsight-ai-300-optimizing-generative-systems-model-performance`).
-- **Live Regional Default (`gpt-5.4-mini`, `2026-03-17`):** Because `gpt-5.6-luna` (`2026-07-09`) is not currently provisionable in standard Microsoft Foundry subscription regions, `app/config.example.json` defaults to the live GA **`gpt-5.4-mini` (version `2026-03-17`)** deployment.
-- **Zero Code Changes Required:** Learners who have regional access to `gpt-5.6-luna` (`2026-07-09`) or any newer GA Foundry model simply set `foundry_deployment`, `foundry_model`, and `foundry_version` in `config.local.json` with zero Python code changes (documented in `app/course-contract.json` → `outline_substitutions`).
+> **Tech-Stack Substitution Warning (`OWNER_APPROVED_SUBSTITUTION`):** The canonical approved course outline (`P037`, `P047`, `P092`, `P127`) specifies **`gpt-5.6-luna` (version `2026-07-09`)** in Microsoft Foundry. Under explicit owner approval by **Rupesh Tiwari** (`app/course-contract.json` → `model_substitution_approval`), `app/config.example.json` configures **`gpt-5.4-mini` (version `2026-03-17`)** as the active deployment default (`require_deployment_identity_match: true`). Any mismatch between your configured `foundry_model`/`foundry_version` and the live Azure Foundry deployment metadata is rejected with `HOLD`.
+
+- **Deployment-Name Indirection (`P047`):** Foundry is called strictly by deployment name (`foundry_deployment`) so learners can point `foundry_deployment`, `foundry_model`, and `foundry_version` in `config.local.json` at either **`gpt-5.6-luna` (`2026-07-09`)** or **`gpt-5.4-mini` (`2026-03-17`)** (or another authorized Foundry deployment) with zero Python code changes.
+- **Repository Slug Traceability (`P042`):** The outline records the author working slug `pluralsight-author-14-ai-300-optimizing-generative-systems-model-performance` alongside this published learner repository `pluralsight-ai-300-optimizing-generative-systems-model-performance`.
 
 ## Team Quickstart (2 Minutes — Offline Walkthrough + Live Azure Lab)
 
@@ -97,7 +98,7 @@ cp app/config.example.json config.local.json   # fill in your Azure resource IDs
 ./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-step.sh 3
 ./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-down.sh
 
-# Or run the opt-in live validation runner with secret-redacted logging:
+# Or use the optional resumable live validation helper (primary walkthroughs use the per-demo ./lab-* commands above):
 ./run-live-validation --demo m1-demo1 --dry-run
 
 # Safely reset transient state (preserves immutable evidence & consumed final-test ledger):

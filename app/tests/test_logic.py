@@ -159,7 +159,7 @@ class AcceptanceRegressionTests(unittest.TestCase):
     def test_canary_frozen_baseline_identity_and_safe_recovery(self):
         """Offline transports: same-name replacement must never verify rollback."""
         from ai300 import demos
-        frozen={'deployment_snapshot':{'deployment':'candidate','model_id':'OFFLINE-candidate-v1'},'baseline_deployment_snapshot':{'deployment':'baseline','model_id':'OFFLINE-baseline-v1'},'model_identity':{'version':'OFFLINE-candidate-v1'},'baseline_model_identity':{'version':'OFFLINE-baseline-v1'},'max_new_tokens':64}
+        frozen={'retrieval_provenance':'VERIFIED_RETRIEVAL_RECEIPT','deployment_snapshot':{'deployment':'candidate','model_id':'OFFLINE-candidate-v1'},'baseline_deployment_snapshot':{'deployment':'baseline','model_id':'OFFLINE-baseline-v1'},'model_identity':{'version':'OFFLINE-candidate-v1'},'baseline_model_identity':{'version':'OFFLINE-baseline-v1'},'max_new_tokens':64}
         for scenario in ('snapshot_changed','precheck_identity_changed','routed_identity_changed','recovery_identity_changed','unchanged'):
             with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as temp:
                 class RunDouble:
@@ -222,7 +222,7 @@ class AcceptanceRegressionTests(unittest.TestCase):
         class RunDouble:
             config={}; spec={'gates':{'manual_correctness':.75,'manual_answer_support':.75,'schema_validity':1,'max_regression':0}}
             def dependency(self,*a): return {'shortlisted_checkpoints':[{'job_name':'OFFLINE','output_path':'OFFLINE','output_uri':'OFFLINE','result':{}}]*2,'selected_job':'OFFLINE','output_path':'OFFLINE','output_uri':'OFFLINE','result':{}}
-            def previous(self,*a): return {'result':{'results':{v:{'rows':[r for r in rows if r['variant']==v]} for v in ('base','adapter','adapter2')},'validation_sha256':'OFFLINE','config':{}},'job_name':'OFFLINE','result_sha256':'OFFLINE'}
+            def previous(self,*a): return {'result':{'results':{v:{'rows':[r for r in rows if r['variant']==v]} for v in ('base','adapter','adapter2')},'validation_sha256':'OFFLINE','config':{'retrieval_provenance':'VERIFIED_RETRIEVAL_RECEIPT','retrieval_decision_receipt':{'decision':'RETAIN_BASELINE'}}},'job_name':'OFFLINE','result_sha256':'OFFLINE'}
         with patch.object(demos,'manual_review',return_value={'rows':rows}):
             self.assertEqual(demos.model_evaluate(RunDouble(),3)['decision'],'PASS')
         bad=copy.deepcopy(rows)

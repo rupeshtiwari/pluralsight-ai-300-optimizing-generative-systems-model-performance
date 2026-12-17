@@ -135,7 +135,11 @@ class Run:
     def complete(self,n,report):
         report={'run_id':self.state['run_id'],'demo':self.demo,'step':n,'observed_at':now(),**report}
         report['artifact_hashes']=artifact_hashes(report)
-        write(self.attempt/'report.json',report); self.state['steps'][str(n)]={'report':str(self.attempt/'report.json'),'sha256':digest(self.attempt/'report.json')}; self.save()
+        report_path=self.attempt/'report.json'
+        write(report_path,report); self.state['steps'][str(n)]={'report':str(report_path),'sha256':digest(report_path)}; self.save()
+        if isinstance(report.get('retrieval_decision_receipt'),dict) and n==3 and self.demo in ('m1-demo3','m2-demo1'):
+            rec=report['retrieval_decision_receipt']
+            rebind_receipt_source_report(rec,report_path)
         log_file=append_command_log(self.demo,self.state['run_id'],f'ai300.cli --demo {self.demo} step {n}',json.dumps(report,indent=2,default=str),0)
         if os.getenv('AI300_JSON_OUTPUT')=='1':
             print(json.dumps(report,indent=2,default=str)); print('Report:',self.attempt/'report.json')
@@ -210,7 +214,11 @@ def consumed_config(config,demo):
     endpoint=['endpoint','baseline_deployment','candidate_deployment','serving_environment','endpoint_instance_type']
     names={'m1-demo1':workspace+search,'m1-demo2':workspace+search,'m1-demo3':workspace+search+foundry,'m2-demo1':workspace+training+search+['adopted_retrieval'],'m2-demo2':workspace+foundry,'m2-demo3':workspace+training,'m2-demo4':workspace+training,'m3-demo1':workspace+training+search+['adopted_retrieval'],'m3-demo2':workspace+endpoint,'m3-demo3':workspace+endpoint+search+['adopted_retrieval'],'m3-demo4':workspace+endpoint+search+['adopted_retrieval','monitor_action_group_id']}[demo]
     result={key:config.get(key) for key in names}
-    if demo=='m2-demo1': result['adopted_retrieval']={'size':config.get('adopted_retrieval',{}).get('size',128)}
+    if demo=='m2-demo1':
+        norm=normalize_retrieval_settings(config.get('adopted_retrieval'))
+        result['adopted_retrieval']={k:norm[k] for k in ('size','depth','cutoff','weight','k','policy_filter')}
+    elif 'adopted_retrieval' in result:
+        result['adopted_retrieval']=normalize_retrieval_settings(config.get('adopted_retrieval'))
     if demo!='m2-demo2':
         models=['sentence-transformers/all-MiniLM-L6-v2','BAAI/bge-small-en-v1.5'] if demo.startswith('m1') or demo in ('m2-demo1','m3-demo1','m3-demo3','m3-demo4') else ['Qwen/Qwen3-0.6B']
         if demo in ('m3-demo1','m3-demo3','m3-demo4'): models=models+['Qwen/Qwen3-0.6B']
@@ -256,12 +264,91 @@ def retrieval_receipt_path():
 
 def normalize_retrieval_settings(settings):
     settings = settings or {}
+    cutoff = settings.get("cutoff", None)
+    if cutoff is not None:
+        cutoff = float(cutoff)
+    weight = settings.get("weight", 1.0)
+    weight = float(weight) if weight is not None else 1.0
     return {
         "mode": settings.get("mode", "vector"),
-        "size": settings.get("size", 128),
-        "depth": settings.get("depth", 10),
+        "size": int(settings.get("size", 128)),
+        "depth": int(settings.get("depth", 10)),
         "field": settings.get("field", "mini_vector"),
+        "cutoff": cutoff,
+        "weight": weight,
+        "k": int(settings.get("k", 5)),
+        "policy_filter": settings.get("policy_filter", "all"),
     }
+
+
+def _receipt_digest_input(
+    *,
+    schema_version,
+    source_demo,
+    run_id,
+    source_run_id,
+    source_report_path,
+    source_report_sha256,
+    decision,
+    settings,
+    tuned_checkpoint_id,
+    baseline_receipt_sha256,
+    field_transition,
+    synthetic_sessions_are_not_real_user_uplift,
+    evidence,
+):
+    return {
+        "schema_version": schema_version,
+        "source_demo": source_demo,
+        "run_id": run_id,
+        "source_run_id": source_run_id,
+        "source_report_path": source_report_path,
+        "source_report_sha256": source_report_sha256,
+        "decision": decision,
+        "settings": normalize_retrieval_settings(settings),
+        "tuned_checkpoint_id": tuned_checkpoint_id,
+        "baseline_receipt_sha256": baseline_receipt_sha256,
+        "field_transition": field_transition,
+        "synthetic_sessions_are_not_real_user_uplift": bool(
+            synthetic_sessions_are_not_real_user_uplift
+        ),
+        "evidence": evidence or {},
+    }
+
+
+def rebind_receipt_source_report(receipt_info, report_path):
+    path = retrieval_receipt_path()
+    if not path.exists():
+        return None
+    receipt = read(path)
+    rpath = Path(report_path)
+    require(rpath.is_file(), f"Missing measured source report: {rpath}")
+    rsha = digest(rpath)
+    digest_input = _receipt_digest_input(
+        schema_version=receipt.get("schema_version", 2),
+        source_demo=receipt.get("source_demo"),
+        run_id=receipt.get("run_id"),
+        source_run_id=receipt.get("source_run_id", receipt.get("run_id")),
+        source_report_path=str(rpath),
+        source_report_sha256=rsha,
+        decision=receipt.get("decision"),
+        settings=receipt.get("settings"),
+        tuned_checkpoint_id=receipt.get("tuned_checkpoint_id"),
+        baseline_receipt_sha256=receipt.get("baseline_receipt_sha256"),
+        field_transition=receipt.get("field_transition"),
+        synthetic_sessions_are_not_real_user_uplift=receipt.get(
+            "synthetic_sessions_are_not_real_user_uplift", True
+        ),
+        evidence=receipt.get("evidence", {}),
+    )
+    updated = {
+        **digest_input,
+        "evidence_sha256": object_hash(digest_input),
+        "recorded_at": receipt.get("recorded_at", now()),
+        "bound_at": now(),
+    }
+    write(path, updated)
+    return {**updated, "receipt_path": str(path)}
 
 
 def record_retrieval_decision_receipt(
@@ -271,6 +358,11 @@ def record_retrieval_decision_receipt(
     evidence=None,
     *,
     source_demo="m1-demo3",
+    source_report_path=None,
+    source_report_sha256=None,
+    tuned_checkpoint_id=None,
+    baseline_receipt_sha256=None,
+    field_transition=None,
     synthetic_sessions_are_not_real_user_uplift=True,
 ):
     require(
@@ -278,20 +370,57 @@ def record_retrieval_decision_receipt(
         f"Invalid retrieval decision: {decision}",
     )
     normalized = normalize_retrieval_settings(settings)
+    if decision == "ADOPT" and normalized.get("field") == "tuned_vector":
+        require(
+            isinstance(tuned_checkpoint_id, str) and bool(tuned_checkpoint_id.strip()),
+            "Cannot ADOPT tuned_vector without a measured tuned_checkpoint_id.",
+        )
     run_id = (getattr(run, "state", None) or {}).get("run_id", "UNKNOWN")
-    evidence_payload = evidence or {}
-    digest_input = {
-        "source_demo": source_demo,
-        "run_id": run_id,
-        "decision": decision,
-        "settings": normalized,
-        "synthetic_sessions_are_not_real_user_uplift": bool(
-            synthetic_sessions_are_not_real_user_uplift
-        ),
-        "evidence": evidence_payload,
-    }
+    rpath = source_report_path
+    rsha = source_report_sha256
+    if rpath is None:
+        base_dir = getattr(run, "attempt", None) or getattr(run, "path", None)
+        if base_dir is not None:
+            candidate = Path(base_dir) / f"{source_demo}-measured-evidence.json"
+            write(
+                candidate,
+                {
+                    "source_demo": source_demo,
+                    "source_run_id": run_id,
+                    "decision": decision,
+                    "settings": normalized,
+                    "tuned_checkpoint_id": tuned_checkpoint_id,
+                    "baseline_receipt_sha256": baseline_receipt_sha256,
+                    "field_transition": field_transition,
+                    "evidence": evidence or {},
+                    "recorded_at": now(),
+                },
+            )
+            rpath = str(candidate)
+            rsha = digest(candidate)
+    if rpath is not None and rsha is None:
+        require(Path(rpath).is_file(), f"Measured source report does not exist: {rpath}")
+        rsha = digest(rpath)
+    require(
+        bool(rpath) and bool(rsha),
+        "Cannot record a verified retrieval receipt without measured source_report_path and source_report_sha256.",
+    )
+    digest_input = _receipt_digest_input(
+        schema_version=2,
+        source_demo=source_demo,
+        run_id=run_id,
+        source_run_id=run_id,
+        source_report_path=str(rpath),
+        source_report_sha256=str(rsha),
+        decision=decision,
+        settings=normalized,
+        tuned_checkpoint_id=tuned_checkpoint_id,
+        baseline_receipt_sha256=baseline_receipt_sha256,
+        field_transition=field_transition,
+        synthetic_sessions_are_not_real_user_uplift=synthetic_sessions_are_not_real_user_uplift,
+        evidence=evidence or {},
+    )
     receipt = {
-        "schema_version": 1,
         **digest_input,
         "evidence_sha256": object_hash(digest_input),
         "recorded_at": now(),
@@ -301,13 +430,24 @@ def record_retrieval_decision_receipt(
     return {**receipt, "receipt_path": str(path)}
 
 
-def verify_adopted_retrieval_receipt(run, config=None):
+def verify_adopted_retrieval_receipt(
+    run,
+    config=None,
+    *,
+    require_verified=True,
+    allow_field_transition=False,
+    expected_checkpoint_id=None,
+):
     path = retrieval_receipt_path()
     cfg = config if config is not None else (getattr(run, "config", None) or {})
     if not isinstance(cfg, dict):
         cfg = {}
     configured = cfg.get("adopted_retrieval")
     if not path.exists():
+        require(
+            not require_verified,
+            "Missing measured upstream retrieval decision receipt (.state/retrieval-decision-receipt.json). Declared-only adopted_retrieval in config.local.json cannot be verified in Module 3.",
+        )
         return {
             "status": "DECLARED_CONFIG_UNBOUND",
             "retrieval_provenance": "DECLARED_CONFIG_UNBOUND",
@@ -322,28 +462,71 @@ def verify_adopted_retrieval_receipt(run, config=None):
         in ("ADOPT", "RETAIN_BASELINE", "COLLECT_MORE_EVIDENCE"),
         "Retrieval decision receipt has invalid decision.",
     )
+    rpath = receipt.get("source_report_path")
+    rsha = receipt.get("source_report_sha256")
+    require(
+        isinstance(rpath, str) and bool(rpath) and Path(rpath).is_file(),
+        "Retrieval decision receipt references a missing or stale upstream source_report_path.",
+    )
+    require(
+        digest(rpath) == rsha,
+        "Upstream retrieval source_report_sha256 changed or is stale; rerun upstream retrieval proof.",
+    )
     expected_hash = object_hash(
-        {
-            "source_demo": receipt.get("source_demo"),
-            "run_id": receipt.get("run_id"),
-            "decision": receipt.get("decision"),
-            "settings": normalize_retrieval_settings(receipt.get("settings")),
-            "synthetic_sessions_are_not_real_user_uplift": bool(
-                receipt.get("synthetic_sessions_are_not_real_user_uplift", True)
+        _receipt_digest_input(
+            schema_version=receipt.get("schema_version", 2),
+            source_demo=receipt.get("source_demo"),
+            run_id=receipt.get("run_id"),
+            source_run_id=receipt.get("source_run_id", receipt.get("run_id")),
+            source_report_path=rpath,
+            source_report_sha256=rsha,
+            decision=receipt.get("decision"),
+            settings=receipt.get("settings"),
+            tuned_checkpoint_id=receipt.get("tuned_checkpoint_id"),
+            baseline_receipt_sha256=receipt.get("baseline_receipt_sha256"),
+            field_transition=receipt.get("field_transition"),
+            synthetic_sessions_are_not_real_user_uplift=receipt.get(
+                "synthetic_sessions_are_not_real_user_uplift", True
             ),
-            "evidence": receipt.get("evidence", {}),
-        }
+            evidence=receipt.get("evidence", {}),
+        )
     )
     require(
         receipt.get("evidence_sha256") == expected_hash,
         "Retrieval decision receipt hash mismatch; start a fresh retrieval run.",
     )
-    if isinstance(configured, dict) and configured:
+    require(
+        isinstance(configured, dict) and bool(configured),
+        "Declare adopted_retrieval in config.local.json matching the retained retrieval receipt.",
+    )
+    norm_cfg = normalize_retrieval_settings(configured)
+    norm_rec = normalize_retrieval_settings(receipt.get("settings"))
+    if allow_field_transition:
+        compare_keys = ("size", "depth", "cutoff", "weight", "k", "policy_filter")
         require(
-            normalize_retrieval_settings(configured)
-            == normalize_retrieval_settings(receipt.get("settings")),
+            all(norm_cfg[k] == norm_rec[k] for k in compare_keys),
+            "config.local.json adopted_retrieval non-field controls differ from retained M1-D3 retrieval decision receipt.",
+        )
+    else:
+        require(
+            norm_cfg == norm_rec,
             "config.local.json adopted_retrieval does not match retained retrieval decision receipt.",
         )
+        if norm_cfg.get("field") == "tuned_vector":
+            require(
+                receipt.get("decision") == "ADOPT",
+                "config.local.json selects tuned_vector, but retained retrieval receipt did not ADOPT tuned embeddings.",
+            )
+            require(
+                isinstance(receipt.get("tuned_checkpoint_id"), str)
+                and bool(receipt["tuned_checkpoint_id"].strip()),
+                "Retained tuned retrieval receipt is missing tuned_checkpoint_id.",
+            )
+            if expected_checkpoint_id is not None:
+                require(
+                    receipt["tuned_checkpoint_id"] == expected_checkpoint_id,
+                    "Retained tuned_checkpoint_id does not match selected m2-demo1 checkpoint.",
+                )
     return {
         "status": "VERIFIED_RECEIPT",
         "retrieval_provenance": "VERIFIED_RETRIEVAL_RECEIPT",

@@ -78,3 +78,9 @@ For a tuned embedding adoption, set `adopted_retrieval.field` to `tuned_vector` 
 ## 6. Clean Up Deliberately
 
 Run the exercise's `lab-down.sh` after its dependencies are no longer needed. Choose candidate/endpoint/Search retention in `config.local.json` before lab-up. Endpoint and storage retention can remain billable. The canary always offers step4 baseline restoration, even after a passing gate; failed gates and exceptions attempt an immediate safety restore. Never assume a killed process proves Azure recovery.
+
+## Timing & Off-Camera Workload Choreography
+
+- **Genuine Async Jobs & Observation Windows:** CPU training jobs (`m2-demo1`, `m2-demo3`, `m2-demo4`), endpoint deployment provisioning (`m3-demo2`), and `>=120s` endpoint/canary telemetry windows (`m3-demo3` `4 × 120s = 8+ min`, `m3-demo4` canary + recovery) execute off-camera with genuine Azure completion and retained `run_id` / UTC timestamps rather than shortened timers.
+- **Human-Review `HOLD` Checkpoints:** Whenever a step stops at `HOLD` requesting `*-review.jsonl`, fill `correct`/`supported`/`decision`, `reason`, and `reviewer` in VS Code (never auto-approved) and rerun the exact same incomplete `lab-step.sh <N>` command or `./run-live-validation --demo <demo> --resume --confirm-live`.
+- **Optional Batch/Resumable Live Helper:** Approved per-demo `./moduleN/demoX-.../scripts/lab-*.sh` commands are primary; `./run-live-validation` is an optional resumable helper supporting `--dry-run`, `--confirm-live`, and `--resume`.

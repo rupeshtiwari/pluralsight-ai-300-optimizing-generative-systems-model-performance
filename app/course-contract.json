@@ -1106,13 +1106,15 @@
       "outline_version": "2026-07-09",
       "active_model": "gpt-5.4-mini",
       "active_version": "2026-03-17",
+      "approval_status": "OWNER_APPROVED_SUBSTITUTION",
+      "approved_by": "Rupesh Tiwari",
       "config_keys": [
         "foundry_deployment",
         "foundry_model",
         "foundry_version"
       ],
       "outline_clause": "P047: called by deployment name so learners can move to a newer model version without code changes",
-      "reason": "gpt-5.6-luna (2026-07-09) is not currently available in standard Microsoft Foundry regions; gpt-5.4-mini (2026-03-17) is used as the live GA deployment via foundry_deployment without Python code changes."
+      "reason": "Owner-approved model substitution (Rupesh Tiwari): gpt-5.4-mini (version 2026-03-17) is configured as the active deployment default under P047 deployment-name indirection while preserving canonical outline specification gpt-5.6-luna (version 2026-07-09). Runtime checks strictly reject deployment model/version identity mismatches."
     }
   ],
   "validation_policy": {
@@ -1124,5 +1126,15 @@
       "python3 app/scripts/check_source.py"
     ],
     "notes": "Zero .github/workflows ($0 GitHub CI Law). All contract, branch, and offline unit checks run locally via ./preflight-check --all and python3 app/scripts/check_all.py."
+  },
+  "model_substitution_approval": {
+    "status": "OWNER_APPROVED_SUBSTITUTION",
+    "approved_by": "Rupesh Tiwari",
+    "canonical_outline_model": "gpt-5.6-luna",
+    "canonical_outline_model_version": "2026-07-09",
+    "configured_deployment_model": "gpt-5.4-mini",
+    "frozen_model_version": "2026-03-17",
+    "require_deployment_identity_match": true,
+    "notes": "Canonical outline model gpt-5.6-luna (2026-07-09) remains preserved in course contracts; active config defaults to owner-approved substitution gpt-5.4-mini (2026-03-17) via deployment name with strict runtime identity enforcement."
   }
 }

@@ -146,6 +146,12 @@ Open `app/ai300/demos.py:lora_train` in VS Code (file and named function). Relat
 | Step 2 | `./module2/demo3-train-lora-adapter/scripts/lab-step.sh 2` | TO2 · EO2c (CPU LoRA job & MLflow loss) | Submits bounded CPU LoRA training job and collects genuine training/validation loss history in MLflow. |
 | Step 3 | `./module2/demo3-train-lora-adapter/scripts/lab-step.sh 3` | TO2 · EO2a · EO2c (divergence diagnosis) | Detects train/val divergence and inspects actual base vs adapted outputs before any hyperparameter tuning. |
 
+## Timing & Off-Camera Workload Choreography
+
+- **Clip Budget & Scope:** This demo retains all **3 approved numbered steps** without simulating CPU LoRA training durations.
+- **Off-Camera Async Execution & Clean Cut:** **Step 2** submits the `Qwen3-0.6B` CPU LoRA job (`train_lora`) and verifies `Completed` status. Allow the CPU training job to finish **off-camera** between initial submission and final Step 2 inspection; clean cut into **Step 3** once `report.json` records matching `run_id`, `job_name`, and UTC timestamps.
+- **Resuming an Incomplete Step:** Rerun `./module2/demo3-train-lora-adapter/scripts/lab-step.sh 2` after the Azure ML job finishes (or `./run-live-validation --demo m2-demo3 --resume --confirm-live`).
+
 ## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
@@ -186,7 +192,7 @@ Open `app/ai300/demos.py:lora_train` in VS Code (file and named function). Relat
 
 Keep data/environment/model identities with the completed CPU job. Read actual training/validation loss and human-readable model outputs; do not infer task quality from loss alone.
 
-A source check, completed job, passing validation gate, frozen final test and rollback proof are distinct states. If a gate rejects a candidate, retain the baseline and inspect individual failures. Canary step3 can stop promotion; still run step4 to exercise baseline restoration.
+A source check, completed job, passing validation gate, frozen final test and rollback proof are distinct states. If a gate rejects a candidate, retain the baseline and inspect individual failures.
 
 ## Cleanup and Evidence Retention
 

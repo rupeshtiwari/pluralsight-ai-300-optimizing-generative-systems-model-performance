@@ -59,7 +59,7 @@ class OutlineRegressionTests(unittest.TestCase):
     def test_second_adapter_winner_preserves_second_checkpoint_identity(self):
         rows=[{'variant':variant,'query_id':kind,'query_type':kind,'schema_validity':1,'manual_correctness':0 if variant=='adapter' else 1,'manual_answer_support':1} for variant in ('base','adapter','adapter2') for kind in ('general','exact_identifier','paraphrase')]
         checkpoints=[{'job_name':name,'output_path':name+'-path','output_uri':name+'-uri','result':{'identity':name}} for name in ('first','second')]
-        report={'result':{'results':{v:{'rows':[r for r in rows if r['variant']==v]} for v in ('base','adapter','adapter2')},'validation_sha256':'hash','config':{}},'job_name':'eval','result_sha256':'hash'}
+        report={'result':{'results':{v:{'rows':[r for r in rows if r['variant']==v]} for v in ('base','adapter','adapter2')},'validation_sha256':'hash','config':{'retrieval_provenance':'VERIFIED_RETRIEVAL_RECEIPT','retrieval_decision_receipt':{'decision':'RETAIN_BASELINE'}}},'job_name':'eval','result_sha256':'hash'}
         run=SimpleNamespace(config={},spec={'gates':{'manual_correctness':.75,'manual_answer_support':.75,'schema_validity':1,'max_regression':0}},dependency=lambda *a:{'shortlisted_checkpoints':checkpoints},previous=lambda n:report)
         with patch.object(demos,'manual_review',return_value={'rows':rows}): result=demos.model_evaluate(run,3)
         self.assertEqual(result['decision'],'PASS'); self.assertEqual(result['selected_job'],'second'); self.assertEqual(result['selected_output_uri'],'second-uri'); self.assertEqual(result['selected_result'],{'identity':'second'})
@@ -92,10 +92,14 @@ class OutlineRegressionTests(unittest.TestCase):
         questions=[{'query_id':'q','question':'Refund?','relevance':{'oracle':3}}]
         actual=[{'source_id':'wrong-document','content':'Retrieved, not oracle'}]
         azure=Mock(); azure.query.return_value=(actual,[],1)
-        run=SimpleNamespace(config={'adopted_retrieval':{'field':'bge_vector','size':128}},spec={},dependency=lambda *args:{'shortlisted_checkpoints':[{'output_uri':'one'},{'output_uri':'two'}]})
-        azure.c=run.config
-        with patch.object(demos,'Azure',return_value=azure),patch.object(demos,'validation',return_value=questions),patch.object(demos,'submit',return_value={}) as submit:
-            demos.model_evaluate(run,1)
+        with tempfile.TemporaryDirectory() as temp:
+            rfile=Path(temp)/'.state/retrieval-decision-receipt.json'
+            rep=Path(temp)/'m1d3-report.json'; rep.write_text('{}')
+            run=SimpleNamespace(state={'run_id':'M1D3'},config={'adopted_retrieval':{'field':'bge_vector','size':128}},spec={},dependency=lambda *args:{'shortlisted_checkpoints':[{'output_uri':'one'},{'output_uri':'two'}]})
+            azure.c=run.config
+            with patch.object(core,'retrieval_receipt_path',return_value=rfile),patch.object(demos,'Azure',return_value=azure),patch.object(demos,'validation',return_value=questions),patch.object(demos,'submit',return_value={}) as submit:
+                core.record_retrieval_decision_receipt(run,'RETAIN_BASELINE',run.config['adopted_retrieval'],source_demo='m1-demo3',source_report_path=str(rep))
+                demos.model_evaluate(run,1)
         config=submit.call_args.args[2]
         self.assertEqual(config['retrieved_context'],{'q':actual})
         self.assertEqual(config['retrieved_context_sha256'],core.object_hash({'q':actual}))
@@ -116,8 +120,10 @@ class OutlineRegressionTests(unittest.TestCase):
             snap={'request_timeout_ms':180000}
             dep={'model_identity':{'id':'candidate'},'baseline_model_identity':{'id':'baseline'},'deployment_snapshot':snap,'baseline_deployment_snapshot':snap,'endpoint_auth_mode':'key','environment_identity':{},'model_id':'model','environment':'env','scoring_sha256':'hash'}
             questions=[{'split':'test','query_id':'q','question':'Q','retrieved_context':[]}]
-            run=SimpleNamespace(spec={'request_timeout_ms':180000},config={'candidate_deployment':'candidate','baseline_deployment':'baseline','adopted_retrieval':{'mode':'vector'}},state={},path=path,dependency=lambda *args:dep,previous=lambda n:{'selected_max_new_tokens':64})
-            with patch.object(demos,'questions_with_context',side_effect=lambda a,qs:qs),patch.object(demos,'ROOT',root),patch.object(demos,'jsonl',return_value=questions),patch.object(demos,'deployment_snapshot',return_value=snap),patch.object(demos,'endpoint_workload',side_effect=[{'rows':[]},{'rows':[]}]) as workload,patch.object(demos,'prepare_manual_review',return_value=('review',{})):
+            rfile=root/'.state/retrieval-decision-receipt.json'; rep=root/'m1d3-report.json'; rep.write_text('{}')
+            run=SimpleNamespace(spec={'request_timeout_ms':180000},config={'candidate_deployment':'candidate','baseline_deployment':'baseline','adopted_retrieval':{'mode':'vector'}},state={'run_id':'M1D3'},path=path,dependency=lambda *args:dep,previous=lambda n:{'selected_max_new_tokens':64})
+            with patch.object(core,'retrieval_receipt_path',return_value=rfile),patch.object(demos,'questions_with_context',side_effect=lambda a,qs:qs),patch.object(demos,'ROOT',root),patch.object(demos,'jsonl',return_value=questions),patch.object(demos,'deployment_snapshot',return_value=snap),patch.object(demos,'endpoint_workload',side_effect=[{'rows':[]},{'rows':[]}]) as workload,patch.object(demos,'prepare_manual_review',return_value=('review',{})):
+                core.record_retrieval_decision_receipt(run,'RETAIN_BASELINE',run.config['adopted_retrieval'],source_demo='m1-demo3',source_report_path=str(rep))
                 result=demos.endpoint_test(run,2)
                 self.assertEqual(workload.call_count,2)
                 self.assertEqual([call.args[3] for call in workload.call_args_list],['baseline','candidate'])
@@ -151,7 +157,7 @@ class OutlineRegressionTests(unittest.TestCase):
 
     def test_demo_inspects_prepared_alert_and_rejects_mismatched_rule(self):
         config={'subscription_id':'s','resource_group':'rg','workspace':'w','endpoint':'ai300-offline','baseline_deployment':'baseline','candidate_deployment':'candidate','monitor_action_group_id':'action'}
-        frozen={'model_identity':{'id':'candidate'},'baseline_model_identity':{'id':'baseline'},'deployment_snapshot':{},'baseline_deployment_snapshot':{},'max_new_tokens':64}
+        frozen={'retrieval_provenance':'VERIFIED_RETRIEVAL_RECEIPT','model_identity':{'id':'candidate'},'baseline_model_identity':{'id':'baseline'},'deployment_snapshot':{},'baseline_deployment_snapshot':{},'max_new_tokens':64}
         run=SimpleNamespace(config=config,spec={'rollback_test':{'enabled':False},'latency_budget_ms':30000},state={'run_id':'OFFLINE','resources':{},'canary_started_at':'START','canary_finished_at':'END'},save=lambda:None,raw=lambda *args:None,dependency=lambda *args:{'release_decision':'PASS','frozen_release':frozen})
         azure=Mock(); azure.run=run; azure.c=config; azure.arm.return_value={'tags':{'course':'ai300','run_id':'OFFLINE'}}
         demos.prepare_canary_alert(azure)

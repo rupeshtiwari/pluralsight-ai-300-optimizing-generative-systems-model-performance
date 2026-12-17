@@ -147,6 +147,12 @@ Open `app/ai300/demos.py:lora_select` in VS Code (file and named function). Rela
 | Step 2 | `./module2/demo4-tune-lora-rank-and-checkpoints/scripts/lab-step.sh 2` | TO2 · EO2c (MLflow cost vs validation loss) | Verifies zero controlled-factor drift and compares validation loss and elapsed CPU time across ranks. |
 | Step 3 | `./module2/demo4-tune-lora-rank-and-checkpoints/scripts/lab-step.sh 3` | TO2 · EO2a · EO2c (adapter shortlisting) | Shortlists best checkpoint per rank with immutable base revision, tokenizer, data, and environment lineage. |
 
+## Timing & Off-Camera Workload Choreography
+
+- **Clip Budget & Scope:** Preserves all **3 approved numbered steps** with genuine Azure ML CPU rank-8 training (`rank=8`, `alpha=16`).
+- **Off-Camera Async Execution & Clean Cut:** **Step 1** submits the second CPU LoRA job. The CPU training window completes **off-camera** before **Step 2** compares both MLflow runs under matching `run_id` and UTC timestamps.
+- **Resuming an Incomplete Step:** Rerun `./module2/demo4-tune-lora-rank-and-checkpoints/scripts/lab-step.sh 2` (or `./run-live-validation --demo m2-demo4 --resume --confirm-live`) once the rank-8 job is `Completed`.
+
 ## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
@@ -187,7 +193,7 @@ Open `app/ai300/demos.py:lora_select` in VS Code (file and named function). Rela
 
 Change only rank4 to rank8. The learning rate, seed, data, training budget and targets stay fixed; alpha/rank stays2. Both best-validation adapters are shortlisted for module3.
 
-A source check, completed job, passing validation gate, frozen final test and rollback proof are distinct states. If a gate rejects a candidate, retain the baseline and inspect individual failures. Canary step3 can stop promotion; still run step4 to exercise baseline restoration.
+A source check, completed job, passing validation gate, frozen final test and rollback proof are distinct states. If a gate rejects a candidate, retain the baseline and inspect individual failures.
 
 ## Cleanup and Evidence Retention
 

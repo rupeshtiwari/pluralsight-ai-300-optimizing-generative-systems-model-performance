@@ -152,6 +152,14 @@ Open `app/ai300/demos.py:endpoint_test` in VS Code (file and named function). Re
 | Step 2 | `./module3/demo3-optimize-and-test-endpoint/scripts/lab-step.sh 2` | TO2 · EO2d (single-use final test freeze) | Freezes release settings, locks single-use test ledger, and runs baseline vs candidate on untouched test split. |
 | Step 3 | `./module3/demo3-optimize-and-test-endpoint/scripts/lab-step.sh 3` | TO2 · EO2c · EO2d (final release gate) | Applies Azure Monitor CPU/memory/latency and human semantic gates to approve or reject release. |
 
+## Timing & Off-Camera Workload Choreography
+
+- **Approved Clip Budget (`4 minutes`) & Workload Window:** Step 1 (`token_limits=[64, 96]`, `minimum_observation_seconds=120`) and Step 2 (baseline + candidate untouched final test, each `>=120s`) require **`4 × 120s = 8+ minutes`** of genuine live endpoint workload plus human semantic review — exceeding the `4-minute` clip runtime.
+- **Off-Camera Execution, Clean Cuts & Authentic Run Evidence:** Both bounded `>=120s` workload runs execute **off-camera** ahead of the walkthrough cut, retaining genuine `validation-benchmarks.json` and `final-test` observations with matching `run_id` and UTC window timestamps (`window_start`..`window_end`, `window_complete: true`). Clean cuts occur at the end of Step 1 workload collection and Step 2 workload collection.
+- **Exact Human-Review `HOLD` Checkpoints:**
+  1. **Step 1 `HOLD` (`validation-limits-review.jsonl`):** Complete `correct`, `supported`, `reason`, `reviewer` for all benchmark rows, then resume the **same Step 1**: `./module3/demo3-optimize-and-test-endpoint/scripts/lab-step.sh 1` (or `./run-live-validation --demo m3-demo3 --resume --confirm-live`).
+  2. **Step 2 → Step 3 `HOLD` (`final-test-review.jsonl`):** Before running Step 3, review both `baseline` and `candidate` rows in `final-test-review.jsonl`, then execute `./module3/demo3-optimize-and-test-endpoint/scripts/lab-step.sh 3`.
+
 ## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
@@ -164,7 +172,7 @@ Open `app/ai300/demos.py:endpoint_test` in VS Code (file and named function). Re
 
 **Result:** the terminal prints the exact retained report path. Open `step-1-<attempt>/report.json` in your run folder; inspect `raw/` beside it. Expected field names: `benchmarks`, `utilization_evidence`, `selected_max_new_tokens`. These are contracts, not promised values.
 
-**Decision and failure action:** Compare output limits using separate workload time windows and Azure Monitor samples. Before step3, complete final-test-review.jsonl for BOTH baseline and candidate. The final test is consumed once; a rejection needs a new untouched test set after tuning. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
+**Decision and failure action:** Compare output limits using separate workload time windows and Azure Monitor samples. Before Step 3, complete final-test-review.jsonl for BOTH baseline and candidate. The final test is consumed once; a rejection needs a new untouched test set after tuning. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
 <a id="step-2"></a>
 
 ### Step 2 — Freeze the selected model, environment, and inference settings (output-length limit and request timeout), then run the untouched domain and general-capability test set against the candidate and baseline deployments
@@ -175,7 +183,7 @@ Open `app/ai300/demos.py:endpoint_test` in VS Code (file and named function). Re
 
 **Result:** the terminal prints the exact retained report path. Open `step-2-<attempt>/report.json` in your run folder; inspect `raw/` beside it. Expected field names: `frozen_release`, `frozen_release_sha256`, `final_test`, `manual_review_path`. These are contracts, not promised values.
 
-**Decision and failure action:** Compare output limits using separate workload time windows and Azure Monitor samples. Before step3, complete final-test-review.jsonl for BOTH baseline and candidate. The final test is consumed once; a rejection needs a new untouched test set after tuning. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
+**Decision and failure action:** Compare output limits using separate workload time windows and Azure Monitor samples. Before Step 3, complete final-test-review.jsonl for BOTH baseline and candidate. The final test is consumed once; a rejection needs a new untouched test set after tuning. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
 <a id="step-3"></a>
 
 ### Step 3 — Store the final test report and release configuration with the model version in Azure ML
@@ -186,13 +194,13 @@ Open `app/ai300/demos.py:endpoint_test` in VS Code (file and named function). Re
 
 **Result:** the terminal prints the exact retained report path. Open `step-3-<attempt>/report.json` in your run folder; inspect `raw/` beside it. Expected field names: `release_decision`, `gate_checks`, `baseline_comparison`, `mlflow_run_id`. These are contracts, not promised values.
 
-**Decision and failure action:** Compare output limits using separate workload time windows and Azure Monitor samples. Before step3, complete final-test-review.jsonl for BOTH baseline and candidate. The final test is consumed once; a rejection needs a new untouched test set after tuning. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
+**Decision and failure action:** Compare output limits using separate workload time windows and Azure Monitor samples. Before Step 3, complete final-test-review.jsonl for BOTH baseline and candidate. The final test is consumed once; a rejection needs a new untouched test set after tuning. Missing permissions, incomplete jobs, unfilled manual reviews or delayed telemetry produce HOLD. Correct the named prerequisite and retry only the incomplete step. Completed steps are immutable; preserve every failed attempt.
 
 ## Interpretation and Next Action
 
-Compare output limits using separate workload time windows and Azure Monitor samples. Before step3, complete final-test-review.jsonl for BOTH baseline and candidate. The final test is consumed once; a rejection needs a new untouched test set after tuning.
+Compare output limits using separate workload time windows and Azure Monitor samples. Before Step 3, complete final-test-review.jsonl for BOTH baseline and candidate. The final test is consumed once; a rejection needs a new untouched test set after tuning.
 
-A source check, completed job, passing validation gate, frozen final test and rollback proof are distinct states. If a gate rejects a candidate, retain the baseline and inspect individual failures. Canary step3 can stop promotion; still run step4 to exercise baseline restoration.
+A source check, completed job, passing validation gate, frozen final test and rollback proof are distinct states. If a gate rejects a candidate, retain the baseline and inspect individual failures.
 
 ## Cleanup and Evidence Retention
 

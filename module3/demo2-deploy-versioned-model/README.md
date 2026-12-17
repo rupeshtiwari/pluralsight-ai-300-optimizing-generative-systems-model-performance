@@ -149,6 +149,12 @@ Open `app/ai300/demos.py:model_deploy` in VS Code (file and named function). Rel
 | Step 2 | `./module3/demo2-deploy-versioned-model/scripts/lab-step.sh 2` | TO2 · EO2d (zero-traffic candidate deploy) | Deploys candidate with pinned CPU serving environment and score.py at 0% routed traffic. |
 | Step 3 | `./module3/demo2-deploy-versioned-model/scripts/lab-step.sh 3` | TO2 · EO2d (direct smoke & snapshot proof) | Verifies direct candidate model_identity while routed traffic stays 100% on baseline. |
 
+## Timing & Off-Camera Workload Choreography
+
+- **Clip Budget & Scope:** Preserves all **3 approved numbered steps** inside the planned clip duration.
+- **Off-Camera Provisioning & Clean Cut:** **Step 2** submits the zero-traffic `ManagedOnlineDeployment` (`candidate`) creation. Endpoint container image pull and provisioning complete **off-camera** before a clean cut to **Step 3** (`provisioning_state == Succeeded` + direct smoke test), verified with matching `run_id` and timestamps.
+- **Resuming an Incomplete Step:** If Step 3 reports `HOLD` while provisioning is still in progress, rerun `./module3/demo2-deploy-versioned-model/scripts/lab-step.sh 3` (or `./run-live-validation --demo m3-demo2 --resume --confirm-live`) after deployment reaches `Succeeded`.
+
 ## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
@@ -189,7 +195,7 @@ Open `app/ai300/demos.py:model_deploy` in VS Code (file and named function). Rel
 
 The candidate stays at zero traffic while the baseline serves100percent. Model, code and environment identities are checked. A name collision is retained and cannot be deleted by an unrelated run.
 
-A source check, completed job, passing validation gate, frozen final test and rollback proof are distinct states. If a gate rejects a candidate, retain the baseline and inspect individual failures. Canary step3 can stop promotion; still run step4 to exercise baseline restoration.
+A source check, completed job, passing validation gate, frozen final test and rollback proof are distinct states. If a gate rejects a candidate, retain the baseline and inspect individual failures.
 
 ## Cleanup and Evidence Retention
 

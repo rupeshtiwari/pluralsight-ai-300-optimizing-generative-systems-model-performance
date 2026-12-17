@@ -3,7 +3,7 @@ from __future__ import annotations
 import json, math, os, shutil, statistics, time, urllib.parse
 from datetime import datetime,timedelta
 from pathlib import Path
-from .core import ROOT, Hold, require, read, write, jsonl, write_jsonl, digest, object_hash, uid, now, retrieval_metrics, answer_metrics, summarize, assignment, prepare_manual_review, manual_review, record_retrieval_decision_receipt, verify_adopted_retrieval_receipt
+from .core import ROOT, Hold, require, read, write, jsonl, write_jsonl, digest, object_hash, uid, now, retrieval_metrics, answer_metrics, summarize, assignment, prepare_manual_review, manual_review, normalize_retrieval_settings, retrieval_receipt_path, record_retrieval_decision_receipt, verify_adopted_retrieval_receipt
 from .azure import Azure, resolve_environment, deployment_snapshot, course_endpoint
 from .ml import submit, completed
 from .gates import quality_checks, sample_counts
@@ -79,7 +79,7 @@ def ab_experiment_contract(run):
     require(run.spec.get('primary_metric')=='manual_answer_support','Declare manual_answer_support as the primary metric before starting this experiment.')
     require(run.spec.get('stop_rule')=='fixed_sessions_no_early_efficacy','Declare the fixed-session stop rule before starting this experiment.')
     require(type(run.spec.get('sessions')) is int and run.spec['sessions']>0,'Declare a positive fixed session count.')
-    contract={'run_id':run.state['run_id'],'primary_metric':run.spec['primary_metric'],'stop_rule':f"fixed {run.spec['sessions']} sessions; no early efficacy stopping",'session_count':run.spec['sessions'],'variants':{'A':{'mode':'vector','size':64,'depth':10},'B':{'mode':'semantic','size':128,'depth':50}},'fixed_generation':{'deployment':run.config.get('foundry_deployment'),'model_version':run.config.get('foundry_version'),'max_completion_tokens':512,'reasoning_effort':'none','prompt_version':'rag-json-v1'}}
+    contract={'run_id':run.state['run_id'],'primary_metric':run.spec['primary_metric'],'stop_rule':f"fixed {run.spec['sessions']} sessions; no early efficacy stopping",'session_count':run.spec['sessions'],'variants':{'A':{'mode':'vector','size':64,'depth':10},'B':{'mode':'semantic','size':128,'depth':50}},'fixed_generation':{'deployment':run.config.get('foundry_deployment'),'model':run.config.get('foundry_model'),'model_version':run.config.get('foundry_version'),'max_completion_tokens':512,'reasoning_effort':'none','prompt_version':'rag-json-v1'}}
     path=run.path/'ab-experiment-contract.json'; record=run.state.get('ab_experiment_contract')
     if path.exists():
         require(record is not None and record.get('path')==str(path) and digest(path)==record.get('sha256'),'Predeclared A/B contract changed or its run identity is missing.')
@@ -139,8 +139,9 @@ def rag_ab(run,n):
     summaries={v:summarize([r for r in outcomes if r['arm']==v]) for v in ('A','B')}
     delta=reviewed['by_variant']['B']['manual_answer_support']-reviewed['by_variant']['A']['manual_answer_support']
     report={'experiment_contract':experiment,'manual_semantic_review':reviewed,'primary_metric':experiment['primary_metric'],'stop_rule':experiment['stop_rule'],'arm_summary':summaries,'assigned_sessions':len(observations['sessions']),'completed_outcomes':len(outcomes),'failed_outcomes':0,'difference_B_minus_A':delta,"uncertainty":f"Not estimated: synthetic sessions cover {len({row['query_id'] for row in observations['sessions']})} distinct questions; repeated questions create correlated outcomes. No inferential confidence interval is justified. Collect independent sessions and more source groups.",'decision':'COLLECT_MORE_EVIDENCE','limitations':'No claim about production users or statistical significance.'}
-    retained_settings=run.config.get('adopted_retrieval') or experiment['variants']['A']
-    receipt=record_retrieval_decision_receipt(run,report['decision'],retained_settings,{'ab_contract_sha256':experiment['sha256'],'difference_B_minus_A':delta,'assigned_sessions':len(observations['sessions']),'distinct_questions':len({row['query_id'] for row in observations['sessions']})},source_demo='m1-demo3',synthetic_sessions_are_not_real_user_uplift=True)
+    retained_settings=normalize_retrieval_settings({**experiment['variants']['A'],'policy_filter':run.spec.get('policy_filter','all')})
+    report['retained_baseline_settings']=retained_settings
+    receipt=record_retrieval_decision_receipt(run,report['decision'],retained_settings,{'ab_contract_sha256':experiment['sha256'],'difference_B_minus_A':delta,'assigned_sessions':len(observations['sessions']),'distinct_questions':len({row['query_id'] for row in observations['sessions']}),'measured_arm':'A'},source_demo='m1-demo3',synthetic_sessions_are_not_real_user_uplift=True)
     report['synthetic_sessions_are_not_real_user_uplift']=True
     report['retrieval_decision_receipt']=receipt
     report['token_usage']=aggregate_token_usage(outcomes)
@@ -158,11 +159,17 @@ def index_tuned_checkpoint(a,artifact):
     return model
 
 def prepare_retrieval(a):
-    settings=a.c.get('adopted_retrieval'); require(isinstance(settings,dict) and settings,'Declare the reviewed adopted_retrieval settings in config.local.json.')
-    a.last_retrieval_provenance=verify_adopted_retrieval_receipt(getattr(a,'run',None),config=a.c)
-    a.prepare_index(); encoder=None
+    raw_settings=a.c.get('adopted_retrieval'); require(isinstance(raw_settings,dict) and raw_settings,'Declare the reviewed adopted_retrieval settings in config.local.json.')
+    settings=normalize_retrieval_settings(raw_settings)
+    expected_checkpoint_id=None
+    proof=None
     if settings.get('field')=='tuned_vector':
         proof=a.run.dependency('m2-demo1',3); require(proof['decision']=='ADOPT','Tuned embedding was not adopted against both baselines.')
+        expected_checkpoint_id=proof['checkpoint_artifact']['job_name']
+    provenance=verify_adopted_retrieval_receipt(getattr(a,'run',None),config=a.c,require_verified=True,expected_checkpoint_id=expected_checkpoint_id)
+    a.last_retrieval_provenance=provenance
+    a.prepare_index(); encoder=None
+    if settings.get('field')=='tuned_vector':
         encoder=index_tuned_checkpoint(a,proof['checkpoint_artifact'])
     return settings,encoder
 
@@ -174,15 +181,36 @@ def embedding_train(run,n):
     a=Azure(run)
     if n==1: return submit(a,'train_embedding',run.spec)
     if n==2: return completed(a,run.previous(1))
+    intended=normalize_retrieval_settings(run.config.get('adopted_retrieval'))
+    require(intended['mode']!='keyword','Embedding comparison requires a vector-enabled mode (vector, hybrid, or semantic), not keyword-only.')
+    prior_receipt_sha=None
+    baseline_field='mini_vector'
+    if retrieval_receipt_path().exists():
+        existing=read(retrieval_receipt_path())
+        if existing.get('source_demo')=='m1-demo3':
+            verified_prior=verify_adopted_retrieval_receipt(run,config=run.config,require_verified=True,allow_field_transition=True)
+            prior_receipt_sha=verified_prior['receipt']['evidence_sha256']
+            baseline_field=normalize_retrieval_settings(verified_prior['receipt']['settings'])['field']
     artifact=run.previous(2); a.prepare_index(); model=index_tuned_checkpoint(a,artifact)
-    size=run.config.get('adopted_retrieval',{}).get('size',128)
-    baseline=sweep(a,{'minilm':{'field':'mini_vector','size':size},'bge':{'field':'bge_vector','size':size}})
-    tuned=sweep(a,{'tuned':{'field':'tuned_vector','size':size}},encoder=model)
+    shared_controls={k:intended[k] for k in ('mode','size','depth','cutoff','weight','k','policy_filter')}
+    baseline=sweep(a,{'minilm':{**shared_controls,'field':'mini_vector'},'bge':{**shared_controls,'field':'bge_vector'}})
+    tuned=sweep(a,{'tuned':{**shared_controls,'field':'tuned_vector'}},encoder=model)
     beats=all(tuned['variants']['tuned']['ndcg_at_k']>metrics['ndcg_at_k'] for metrics in baseline['variants'].values())
-    adopted_cfg=run.config.get('adopted_retrieval',{})
-    tuned_settings={'mode':adopted_cfg.get('mode','vector'),'size':size,'depth':adopted_cfg.get('depth',10),'field':'tuned_vector' if beats else adopted_cfg.get('field','mini_vector')}
-    receipt=record_retrieval_decision_receipt(run,'ADOPT' if beats else 'RETAIN_BASELINE',tuned_settings,{'selection_metric':'ndcg_at_k','checkpoint_job':artifact['job_name'],'checkpoint_manifest_sha256':artifact['result_sha256']},source_demo='m2-demo1',synthetic_sessions_are_not_real_user_uplift=True)
-    return {'decision':'ADOPT' if beats else 'REJECT','selection_metric':'ndcg_at_k','baseline':baseline,'tuned':tuned,'checkpoint_job':artifact['job_name'],'checkpoint_artifact':artifact,'checkpoint_manifest_sha256':artifact['result_sha256'],'query_and_document_encoder_identical':True,'held_out_split':'validation; final test remains unused for selection','retrieval_decision_receipt':receipt}
+    fallback_field=intended['field'] if intended['field'] in ('mini_vector','bge_vector') else baseline_field
+    final_settings=normalize_retrieval_settings({**shared_controls,'field':'tuned_vector' if beats else fallback_field})
+    transition=f"{baseline_field} -> {final_settings['field']}"
+    receipt=record_retrieval_decision_receipt(
+        run,
+        'ADOPT' if beats else 'RETAIN_BASELINE',
+        final_settings,
+        {'selection_metric':'ndcg_at_k','checkpoint_job':artifact['job_name'],'checkpoint_manifest_sha256':artifact.get('result_sha256'),'measured_controls':shared_controls},
+        source_demo='m2-demo1',
+        tuned_checkpoint_id=artifact['job_name'] if beats else None,
+        baseline_receipt_sha256=prior_receipt_sha,
+        field_transition=transition,
+        synthetic_sessions_are_not_real_user_uplift=True,
+    )
+    return {'decision':'ADOPT' if beats else 'REJECT','selection_metric':'ndcg_at_k','baseline':baseline,'tuned':tuned,'checkpoint_job':artifact['job_name'],'checkpoint_artifact':artifact,'checkpoint_manifest_sha256':artifact.get('result_sha256'),'query_and_document_encoder_identical':True,'held_out_split':'validation; final test remains unused for selection','retrieval_decision_receipt':receipt}
 
 def synthetic_data(run,n):
     a=Azure(run)
@@ -259,8 +287,8 @@ def model_evaluate(run,n):
         settings,encoder=prepare_retrieval(a)
         contexts={q['query_id']:a.query(q,encoder=encoder,**settings)[0] if q['relevance'] else [] for q in validation(domain=False)}
         candidates=selected['shortlisted_checkpoints']; require(len(candidates)==2,'Both shortlisted checkpoints are required.')
-        provenance=verify_adopted_retrieval_receipt(run,config=run.config)
-        config={**run.spec,'retrieved_context':contexts,'retrieval_settings':settings,'retrieved_context_sha256':object_hash(contexts),'retrieval_provenance':provenance['retrieval_provenance'],'retrieval_decision_receipt':provenance.get('receipt')}
+        provenance=getattr(a,'last_retrieval_provenance',None) or verify_adopted_retrieval_receipt(run,config=run.config,require_verified=True)
+        config={**run.spec,'retrieved_context':contexts,'retrieval_settings':settings,'retrieved_context_sha256':object_hash(contexts),'retrieval_provenance':provenance['retrieval_provenance'],'retrieval_decision_receipt':provenance['receipt']}
         return submit(a,'evaluate',config,adapter=candidates[0]['output_uri'],adapter2=candidates[1]['output_uri'])
     if n==2:
         job=completed(a,run.previous(1)); review_path,_=prepare_manual_review(run,'model-validation',[{**r,'variant':name} for name,value in job['result']['results'].items() for r in value['rows']]); return {**job,'manual_review_path':str(review_path),'failure_rows':{name:[r for r in report['rows'] if not all(r[k] for k in ('correctness','answer_support_proxy','schema_validity'))] for name,report in job['result']['results'].items()}}
@@ -276,15 +304,15 @@ def model_evaluate(run,n):
             if key=='max_regression': continue
             checks[kind+'_'+key]=candidate['by_query_type'][kind][key]>=floor and candidate['by_query_type'][kind][key]>=base['by_query_type'][kind][key]-gates['max_regression']
     checks.update(quality_checks([r for r in reviewed['rows'] if r['variant']==winner],gates,run.spec.get('minimum_by_query_type',{}),[r for r in reviewed['rows'] if r['variant']=='base']))
-    return {'manual_semantic_review':reviewed,'automatic_proxy_use':'diagnostics only; never acceptance','decision':'PASS' if all(checks.values()) else 'REJECT','gate_checks':checks,'base':base,'candidate':candidate,'selected_job':selected['selected_job'],'selected_output_path':selected['output_path'],'selected_output_uri':selected['output_uri'],'selected_result':selected['result'],'evaluation_job':report['job_name'],'evaluation_hash':report['result_sha256'],'validation_hash':report['result']['validation_sha256'],'config':report['result']['config'],'retrieval_provenance':report['result']['config'].get('retrieval_provenance','DECLARED_CONFIG_UNBOUND'),'retrieval_decision_receipt':report['result']['config'].get('retrieval_decision_receipt')}
+    eval_cfg=report['result']['config']; require(eval_cfg.get('retrieval_provenance')=='VERIFIED_RETRIEVAL_RECEIPT' and isinstance(eval_cfg.get('retrieval_decision_receipt'),dict),'Evaluation job lacks verified upstream retrieval provenance.'); return {'manual_semantic_review':reviewed,'automatic_proxy_use':'diagnostics only; never acceptance','decision':'PASS' if all(checks.values()) else 'REJECT','gate_checks':checks,'base':base,'candidate':candidate,'selected_job':selected['selected_job'],'selected_output_path':selected['output_path'],'selected_output_uri':selected['output_uri'],'selected_result':selected['result'],'evaluation_job':report['job_name'],'evaluation_hash':report['result_sha256'],'validation_hash':report['result']['validation_sha256'],'config':eval_cfg,'retrieval_provenance':eval_cfg['retrieval_provenance'],'retrieval_decision_receipt':eval_cfg['retrieval_decision_receipt']}
 
 
 def model_deploy(run,n):
     a=Azure(run)
     if n==1:
+        evaluation=run.dependency('m3-demo1',3); require(evaluation['decision']=='PASS','Validation gates rejected candidate; registration/deployment blocked.'); require(evaluation.get('retrieval_provenance')=='VERIFIED_RETRIEVAL_RECEIPT','Registration blocked: m3-demo1 lacks verified upstream retrieval receipt.')
         from azure.ai.ml.entities import Model
         from huggingface_hub import snapshot_download
-        evaluation=run.dependency('m3-demo1',3); require(evaluation['decision']=='PASS','Validation gates rejected candidate; registration/deployment blocked.')
         selected=Path(evaluation['selected_output_path']); bundle=run.attempt/'model-bundle'; bundle.mkdir()
         revision=evaluation['selected_result']['base_revision']; require(revision==run.config['model_revisions']['Qwen/Qwen3-0.6B'],'Selected base revision differs from requested deployment.')
         base=snapshot_download('Qwen/Qwen3-0.6B',revision=revision,allow_patterns=['*.json','*.safetensors','*.txt','*.model','*.jinja']); shutil.copytree(base,bundle/'base')
@@ -366,7 +394,7 @@ def endpoint_test(run,n):
         ledger=ROOT/'.state'/'consumed-final-tests'/f'{dataset_hash}.json'
         require(not ledger.exists(),'This final-test set has already been opened. After tuning, obtain a new untouched test set; do not delete its ledger.')
         require(deployment_snapshot(a,run.config['baseline_deployment'])==deployment['baseline_deployment_snapshot'],'Baseline changed before final test.')
-        frozen={'baseline_deployment_snapshot':deployment['baseline_deployment_snapshot'],'baseline_model_identity':deployment['baseline_model_identity'],'endpoint_auth_mode':deployment['endpoint_auth_mode'],'deployment_snapshot':current,'environment_identity':deployment['environment_identity'],'model_id':deployment['model_id'],'model_identity':identity,'environment':deployment['environment'],'scoring_sha256':deployment['scoring_sha256'],'request_timeout_ms':current['request_timeout_ms'],'max_new_tokens':run.previous(1)['selected_max_new_tokens'],'do_sample':False,'test_sha256':dataset_hash,'retrieval_settings':run.config['adopted_retrieval']}
+        frozen={'baseline_deployment_snapshot':deployment['baseline_deployment_snapshot'],'baseline_model_identity':deployment['baseline_model_identity'],'endpoint_auth_mode':deployment['endpoint_auth_mode'],'deployment_snapshot':current,'environment_identity':deployment['environment_identity'],'model_id':deployment['model_id'],'model_identity':identity,'environment':deployment['environment'],'scoring_sha256':deployment['scoring_sha256'],'request_timeout_ms':current['request_timeout_ms'],'max_new_tokens':run.previous(1)['selected_max_new_tokens'],'do_sample':False,'test_sha256':dataset_hash,'retrieval_settings':normalize_retrieval_settings(run.config['adopted_retrieval']),'retrieval_provenance':'VERIFIED_RETRIEVAL_RECEIPT','retrieval_decision_receipt':verify_adopted_retrieval_receipt(run,config=run.config,require_verified=True)['receipt']}
         write(run.path/'frozen-release.json',frozen); ledger.parent.mkdir(parents=True,exist_ok=True)
         with ledger.open('x') as handle: json.dump({'opened_at':now(),'run':str(run.path),'release_hash':object_hash(frozen),'status':'OPENED_NO_RERUN'},handle)
         questions=questions_with_context(a,questions)
@@ -482,7 +510,7 @@ def prepare_canary_alert(a):
 
 def _canary_step(run,n):
     a=Azure(run); release=run.dependency('m3-demo3',3); require(release['release_decision']=='PASS','Final-test release gate failed; canary is blocked.')
-    frozen=release['frozen_release']; resource=endpoint_resource(run)
+    frozen=release['frozen_release']; require(frozen.get('retrieval_provenance')=='VERIFIED_RETRIEVAL_RECEIPT','Canary blocked: frozen release lacks verified upstream retrieval provenance.'); resource=endpoint_resource(run)
     require(deployment_snapshot(a,run.config['candidate_deployment'])==frozen['deployment_snapshot'],'Candidate changed after frozen final test.')
     baseline_snapshot=deployment_snapshot(a,run.config['baseline_deployment'])
     run.raw('canary-baseline-snapshot-check',{'expected':frozen['baseline_deployment_snapshot'],'observed':baseline_snapshot,'matches':baseline_snapshot==frozen['baseline_deployment_snapshot']})

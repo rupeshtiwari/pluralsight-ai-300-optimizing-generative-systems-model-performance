@@ -1,6 +1,6 @@
 """Bounded read-only Azure prerequisite checks. Never an all-steps runtime PASS."""
 from pathlib import Path
-from .core import ROOT, Run, require, read, write, uid, now, consumed_config, validate_demo_spec
+from .core import ROOT, Run, require, read, write, uid, now, consumed_config, validate_demo_spec, verify_adopted_retrieval_receipt
 from .azure import Azure, resolve_environment, deployment_snapshot, course_endpoint
 DEPENDENCIES={'m2-demo3':[('m2-demo2',3)],'m2-demo4':[('m2-demo3',3),('m2-demo2',3)],'m3-demo1':[('m2-demo4',3)],'m3-demo2':[('m3-demo1',3)],'m3-demo3':[('m3-demo2',3)],'m3-demo4':[('m3-demo3',3)]}
 class ReadOnlyContext:
@@ -35,6 +35,9 @@ def live_checks(demo,config):
             checks.append({'check':'cpu_and_training_environment_readback','status':'OBSERVED','compute':compute.name,'size':compute.size,'environment':environment,'quota_and_build':'NOT PROVED until an actual job starts and completes'})
         if 'workspace' in fields:
             workspace=a.ml.workspaces.get(config['workspace']); checks.append({'check':'workspace_read_access','status':'OBSERVED','id':workspace.id,'mlflow_tracking_uri':workspace.mlflow_tracking_uri})
+        if demo in ('m3-demo1','m3-demo3','m3-demo4'):
+            prov=verify_adopted_retrieval_receipt(run,config=config,require_verified=True)
+            checks.append({'check':'retrieval_decision_receipt','status':prov['retrieval_provenance'],'source_demo':prov['receipt'].get('source_demo'),'decision':prov['receipt'].get('decision')})
         for dependency,step in DEPENDENCIES.get(demo,[]):
             proof=run.dependency(dependency,step)
             if dependency=='m3-demo1': require(proof['decision']=='PASS','Candidate validation was rejected.')
