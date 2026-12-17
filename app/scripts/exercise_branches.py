@@ -38,17 +38,18 @@ def starter_source(source, demo):
     return result, hashlib.sha256(answer.encode()).hexdigest()
 
 
-def write_starter(root, demo_id, reference):
+def write_starter(root, demo, reference):
+    app_root = root / 'app' if (root / 'app').is_dir() else root
     contract = json.loads((app_root / 'course-contract.json').read_text())
-    demo = next(d for d in contract['demos'] if d['stem'] == demo_id)
-    path = root / 'ai300/demos.py'
-    source, answer_hash = starter_source(path.read_text(), demo)
-    path.write_text(source)
-    state = {'state': 'STARTER', 'demo': demo_id, 'before_branch': demo['before_branch'],
-             'after_branch': demo['after_branch'], 'reference_main': reference,
-             'source_file': 'app/ai300/demos.py', 'omitted_function': demo['starter_function'],
+    item = next(d for d in contract['demos'] if d['stem'] == demo)
+    path = app_root / 'ai300/demos.py'
+    starter, answer_hash = starter_source(path.read_text(), item)
+    path.write_text(starter)
+    state = {'schema_version': 1, 'demo': demo, 'state': 'STARTER',
+             'reference_main_sha': reference,
+             'source_file': 'app/ai300/demos.py', 'omitted_function': item['starter_function'],
              'completed_function_sha256': answer_hash,
-             'prerequisites': demo['prerequisite_demos'],
+             'prerequisites': item['prerequisite_demos'],
              'runtime': 'NOT RUN'}
     (app_root / 'exercise-state.json').write_text(json.dumps(state, indent=2) + '\n')
     return state
