@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "demo": "m2-demo3",
+  "state": "STARTER",
+  "reference_main_sha": "eb6107444aba724a479409b5e4215dd1872684d4",
+  "source_file": "app/ai300/demos.py",
+  "omitted_function": "lora_train",
+  "completed_function_sha256": "5cd2a5026f969f1b50dfe6ff7759557467df6f0886214fbd839944b93cb81bec",
+  "prerequisites": [
+    "m2-demo2"
+  ],
+  "runtime": "NOT RUN"
+}
