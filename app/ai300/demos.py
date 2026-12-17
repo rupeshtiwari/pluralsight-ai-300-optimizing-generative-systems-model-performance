@@ -182,43 +182,11 @@ def questions_with_context(a,questions):
     return [{**q,'retrieved_context':a.query(q,encoder=encoder,**settings)[0] if q['relevance'] else []} for q in questions]
 
 def embedding_train(run,n):
-    a=Azure(run)
-    if n==1: return submit(a,'train_embedding',run.spec)
-    if n==2: return completed(a,run.previous(1))
-    raw_intended=run.config.get('adopted_retrieval')
-    if (not isinstance(raw_intended,dict) or not raw_intended) and retrieval_receipt_path().is_file():
-        raw_intended=normalize_retrieval_settings(read_verified_retrieval_receipt().get('settings'))
-        run.config['adopted_retrieval']=raw_intended
-    intended=normalize_retrieval_settings(raw_intended)
-    require(intended['mode']!='keyword','Embedding comparison requires a vector-enabled mode (vector, hybrid, or semantic), not keyword-only.')
-    prior_receipt_sha=None
-    baseline_field='mini_vector'
-    if retrieval_receipt_path().exists():
-        existing=read(retrieval_receipt_path())
-        if existing.get('source_demo')=='m1-demo3':
-            verified_prior=verify_adopted_retrieval_receipt(run,config=run.config,require_verified=True,allow_field_transition=True)
-            prior_receipt_sha=verified_prior['receipt']['evidence_sha256']
-            baseline_field=normalize_retrieval_settings(verified_prior['receipt']['settings'])['field']
-    artifact=run.previous(2); a.prepare_index(); model=index_tuned_checkpoint(a,artifact)
-    shared_controls={k:intended[k] for k in ('mode','size','depth','cutoff','weight','k','policy_filter')}
-    baseline=sweep(a,{'minilm':{**shared_controls,'field':'mini_vector'},'bge':{**shared_controls,'field':'bge_vector'}})
-    tuned=sweep(a,{'tuned':{**shared_controls,'field':'tuned_vector'}},encoder=model)
-    beats=all(tuned['variants']['tuned']['ndcg_at_k']>metrics['ndcg_at_k'] for metrics in baseline['variants'].values())
-    fallback_field=intended['field'] if intended['field'] in ('mini_vector','bge_vector') else baseline_field
-    final_settings=normalize_retrieval_settings({**shared_controls,'field':'tuned_vector' if beats else fallback_field})
-    transition=f"{baseline_field} -> {final_settings['field']}"
-    receipt=record_retrieval_decision_receipt(
-        run,
-        'ADOPT' if beats else 'RETAIN_BASELINE',
-        final_settings,
-        {'selection_metric':'ndcg_at_k','checkpoint_job':artifact['job_name'],'checkpoint_manifest_sha256':artifact.get('result_sha256'),'measured_controls':shared_controls},
-        source_demo='m2-demo1',
-        tuned_checkpoint_id=artifact['job_name'] if beats else None,
-        baseline_receipt_sha256=prior_receipt_sha,
-        field_transition=transition,
-        synthetic_sessions_are_not_real_user_uplift=True,
-    )
-    return {'decision':'ADOPT' if beats else 'REJECT','selection_metric':'ndcg_at_k','baseline':baseline,'tuned':tuned,'checkpoint_job':artifact['job_name'],'checkpoint_artifact':artifact,'checkpoint_manifest_sha256':artifact.get('result_sha256'),'query_and_document_encoder_identical':True,'held_out_split':'validation; final test remains unused for selection','retrieval_decision_receipt':receipt}
+    """Implement Demo: Fine-tune domain embeddings in Azure ML using the numbered learner steps."""
+    # Step 1: Configure a Sentence Transformers contrastive training script for the selected bge-small-en-v1.5 model with reviewed positive pairs and hard negatives, then submit an Azure ML CPU command job
+    # Step 2: Inspect the completed job and confirm its code, environment, and data versions; select the checkpoint with the best validation metrics and keep the job output
+    # Step 3: Encode corpus and queries with the selected checkpoint; populate its dedicated vector field in the same index, filter to the same chunk_size, and keep the tuned field only if its held-out relevance beats both the all-MiniLM-L6-v2 and base bge-small-en-v1.5 fields
+    raise Hold("STARTER: Implement embedding_train; compare origin/m2-demo1-after.")
 
 def synthetic_data(run,n):
     a=Azure(run)
