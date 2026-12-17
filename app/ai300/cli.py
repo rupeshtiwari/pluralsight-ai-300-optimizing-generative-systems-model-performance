@@ -1,7 +1,7 @@
 """Public lab CLI. Missing Azure proof produces HOLD and a nonzero exit."""
 import argparse, importlib.util, json, os, re, signal, sys, traceback
 from pathlib import Path
-from .core import ROOT, REPO_ROOT, config_path, Hold, Run, require, read, write, digest, source_hashes, validate_splits, validate_demo_spec, now, consumed_config
+from .core import ROOT, REPO_ROOT, config_path, Hold, Run, require, read, write, digest, source_hashes, validate_splits, validate_demo_spec, now, consumed_config, append_command_log, git_commit_sha, redact_secrets
 from .demos import HANDLERS
 from .exercises import exercise_status, require_implementation
 
@@ -44,7 +44,7 @@ def cleanup(run):
     if config.get('delete_candidate') and endpoint_applicable and endpoint is not None:
         name=run.config['candidate_deployment']; endpoint=run.config['endpoint']
         deployments={d.name:d for d in a.ml.online_deployments.list(endpoint)}
-        if name in deployments and (resources.get('candidate_deployment')!=name or (deployments[name].tags or {}).get('run_id')!=run.state['run_id']):
+        if name in deployments and (resources.get('candidate_deployment')!=name or (deployments[name].tags or {}).get('run_id')!=(getattr(run, 'state', None) or {}).get('run_id', 'session')):
             actions.append({'retained_unowned_candidate':name,'reason':'This run did not create the deployment; no deletion authorized by its evidence.'})
         elif name in deployments:
             require(name!=run.config['baseline_deployment'] and deployments[name].tags.get('course')=='ai300','Refusing to delete an unrelated deployment.')
@@ -56,7 +56,7 @@ def cleanup(run):
     if config.get('delete_alert') and resources.get('alert_id'):
         try:
             alert=a.arm('GET',resources['alert_id'],version='2018-03-01')
-            require(alert.get('tags',{}).get('course')=='ai300' and alert.get('tags',{}).get('run_id')==run.state['run_id'],'Refusing to delete an alert owned by another run.')
+            require(alert.get('tags',{}).get('course')=='ai300' and alert.get('tags',{}).get('run_id')==(getattr(run, 'state', None) or {}).get('run_id', 'session'),'Refusing to delete an alert owned by another run.')
             a.arm('DELETE',resources['alert_id'],version='2018-03-01'); actions.append({'deleted_alert':resources['alert_id']})
         except Hold as exc:
             from urllib.error import HTTPError
@@ -82,8 +82,17 @@ def cleanup(run):
     return {'cleanup_actions':actions,'compute':compute_info,'retained':'Training/evaluation artifacts, data/model/environment versions, workspace storage and baseline endpoint unless delete_endpoint=true. Storage/monitoring and retained endpoints may continue incurring charges.','verify_next':'Azure ML Compute for submitted jobs: confirm scale-down after configured idle timeout. Azure portal: verify deleted deployment/endpoint and alert are absent.'}
 
 
+
+def _emit(title, payload, *, args, run=None, log_path=None):
+    if getattr(args, "json", False) or os.getenv("AI300_JSON_OUTPUT") == "1":
+        print(json.dumps(payload, indent=2, default=str))
+        return
+    from .display import render_summary
+    run_id = run.state["run_id"] if (run and isinstance(getattr(run, "state", None), dict) and "run_id" in run.state) else None
+    print(render_summary(title, payload, demo=args.demo, run_id=run_id, source_sha=git_commit_sha(), log_path=str(log_path) if log_path else None))
+
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--demo',choices=HANDLERS,required=True); p.add_argument('action',choices=['up','step','check','down','prepare-alert']); p.add_argument('number',type=int,nargs='?'); p.add_argument('--offline',action='store_true'); p.add_argument('--live',action='store_true'); args=p.parse_args(); require(not(args.offline and args.live),'Choose either --offline or --live.')
+    p=argparse.ArgumentParser(); p.add_argument('--demo',choices=HANDLERS,required=True); p.add_argument('action',choices=['up','step','check','down','prepare-alert']); p.add_argument('number',type=int,nargs='?'); p.add_argument('--offline',action='store_true'); p.add_argument('--live',action='store_true'); p.add_argument('--json',action='store_true'); args=p.parse_args(); require(not(args.offline and args.live),'Choose either --offline or --live.')
     run=None
     try:
         def request_recovery(signum,frame):
@@ -102,27 +111,38 @@ def main():
                 from .versioning import client_versions
                 result['effective_client_versions']=client_versions()
                 result['runtime']='NOT RUN: exact installed versions checked; integration remains unverified'
+            log_path=None
             if args.live:
                 from .preflight import live_checks
                 result=live_checks(args.demo,read(config_path()))
-            print(json.dumps(result,indent=2)); return 0
+                log_path=append_command_log(args.demo,'preflight',f'ai300.cli --demo {args.demo} check --live',json.dumps(result,indent=2,default=str),0)
+            _emit(f'AI-300 {args.demo} · Preflight Check',result,args=args,log_path=log_path); return 0
         if args.action!='down':
             require_implementation(args.demo)
             check_config(args.demo)
         if args.action=='up':
-            run=Run(args.demo,create=True); print('Initialized:',run.path); print('Azure runtime: NOT RUN. Execute the numbered steps; inspect real responses.'); return 0
+            run=Run(args.demo,create=True)
+            log_path=append_command_log(args.demo,(getattr(run, 'state', None) or {}).get('run_id', 'session'),f'ai300.cli --demo {args.demo} up',f'Initialized: {run.path}',0)
+            _emit(f'AI-300 {args.demo} · Lab Run Initialized',{'status':'INITIALIZED','runtime':'NOT RUN','evidence_path':str(run.path),'next_action':'Execute the numbered steps; inspect real responses.'},args=args,run=run,log_path=log_path); return 0
         run=Run(args.demo,cleanup_only=args.action=='down'); count=len(next(x for x in read(ROOT/'course-contract.json')['demos'] if x['stem']==args.demo)['steps'])
         if args.action=='prepare-alert':
             require(args.demo=='m3-demo4','Alert preparation belongs to m3-demo4.')
             from .demos import prepare_canary_alert
             from .azure import Azure
             run.attempt=run.path/('alert-setup-'+__import__('uuid').uuid4().hex[:8]); run.attempt.mkdir()
-            print(json.dumps(prepare_canary_alert(Azure(run)),indent=2)); return 0
+            alert_res=prepare_canary_alert(Azure(run)); log_path=append_command_log(args.demo,(getattr(run, 'state', None) or {}).get('run_id', 'session'),f'ai300.cli --demo {args.demo} prepare-alert',json.dumps(alert_res,indent=2,default=str),0); _emit(f'AI-300 {args.demo} · Alert Prepared',alert_res,args=args,run=run,log_path=log_path); return 0
         if args.action=='down':
-            run.attempt=run.path/('cleanup-'+__import__('uuid').uuid4().hex[:8]); run.attempt.mkdir(); report=cleanup(run); write(run.attempt/'report.json',report); print(json.dumps(report,indent=2)); return 0
+            run.attempt=run.path/('cleanup-'+__import__('uuid').uuid4().hex[:8]); run.attempt.mkdir(); report=cleanup(run); write(run.attempt/'report.json',report); log_path=append_command_log(args.demo,(getattr(run, 'state', None) or {}).get('run_id', 'session'),f'ai300.cli --demo {args.demo} down',json.dumps(report,indent=2,default=str),0); _emit(f'AI-300 {args.demo} · Lab Cleanup Complete',report,args=args,run=run,log_path=log_path); return 0
         require(args.number is not None and 1<=args.number<=count,f'Choose a step from 1 to {count}.')
         run.begin(args.number); print(f'START {args.demo} step {args.number}; evidence: {run.attempt}',flush=True)
-        report=HANDLERS[args.demo](run,args.number); run.complete(args.number,report)
+        old_json_env=os.environ.get('AI300_JSON_OUTPUT')
+        if args.json: os.environ['AI300_JSON_OUTPUT']='1'
+        try:
+            report=HANDLERS[args.demo](run,args.number); run.complete(args.number,report)
+        finally:
+            if args.json:
+                if old_json_env is None: os.environ.pop('AI300_JSON_OUTPUT',None)
+                else: os.environ['AI300_JSON_OUTPUT']=old_json_env
         if report.get('decision') in ('REJECT','STOP_PROMOTION') or report.get('release_decision')=='REJECT':
             print('HOLD: quality gate rejected the candidate; report retained. Keep the baseline.',file=sys.stderr); return 2
         return 0
@@ -141,7 +161,9 @@ def main():
                 print('HOLD: safety restore failed; endpoint traffic is UNKNOWN. Inspect raw diagnostics and restore baseline in Azure ML.',file=sys.stderr)
         if run and run.attempt:
             write(run.attempt/'failure.json',{'status':'HOLD','error_type':type(exc).__name__,'message':str(exc),'at':now(),'traceback':traceback.format_exc()})
-        print(f'HOLD: {type(exc).__name__}: {exc}',file=sys.stderr)
+        err_rid=(getattr(run, 'state', None) or {}).get('run_id', 'session') if (run and isinstance(getattr(run,'state',None),dict) and 'run_id' in run.state) else ('preflight' if args.live else 'hold')
+        append_command_log(args.demo,err_rid,f'ai300.cli --demo {args.demo} {args.action}',f'HOLD: {type(exc).__name__}: {exc}',2,failure_hint='Inspect the HOLD message, fix the named prerequisite or manual review file, and rerun the incomplete command.')
+        print(f'HOLD: {type(exc).__name__}: {redact_secrets(str(exc))}',file=sys.stderr)
         if run: print('Retained evidence:',run.path,file=sys.stderr)
         return 2
     finally:

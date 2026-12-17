@@ -84,6 +84,8 @@ case "$cmd" in
     cd "$ROOT" && exec "$step" ;;
   down)
     echo "[lab] AI-300 local session closed (Azure cleanup: run module<M>/demo<D>-.../scripts/lab-down.sh if live resources were created)" ;;
+  reset)
+    shift; exec "$ROOT/setup/reset-lab.sh" "${1:-all}" ;;
   status)
     echo "[lab] root=$ROOT demos=11"
     cd "$APP" && "$PY" -m unittest discover -s "$APP/tests" -q >/dev/null && echo "offline tests: OK (all 11 demos ready)" ;;
@@ -95,6 +97,7 @@ Usage:
   ./lab list [all|<demo-id>]
   ./lab demo <m1-demo1..m3-demo4>
   ./lab run [<demo-id>] <step-number-or-slug>
+  ./lab reset [demo]
   ./lab down
 USAGE
     exit 2 ;;

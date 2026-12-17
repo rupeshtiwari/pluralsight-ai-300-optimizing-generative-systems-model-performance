@@ -197,4 +197,58 @@ class OutlineRegressionTests(unittest.TestCase):
                 self.assertEqual(rc, 0)
                 live_mock.assert_called_once_with("m1-demo1", root_cfg)
 
+    def test_mp01_to_mp08_tooling_display_redaction_and_contracts(self):
+        import subprocess
+        from ai300 import cli, display
+        repo_root = core.REPO_ROOT
+
+        with tempfile.TemporaryDirectory() as temp:
+            tmp_root = Path(temp)
+            with patch.object(core, "ROOT", tmp_root):
+                sample = "Authorization: Bearer super_secret_token_12345 api-key=mysecretkey AZURE_CLIENT_SECRET=sec123 github_pat_abcdef1234567890"
+                redacted = core.redact_secrets(sample)
+                self.assertNotIn("super_secret_token_12345", redacted)
+                self.assertNotIn("mysecretkey", redacted)
+                self.assertNotIn("sec123", redacted)
+                self.assertNotIn("github_pat_abcdef1234567890", redacted)
+                log_file = core.append_command_log("m1-demo3", "RUN-1", "ai300.cli --demo m1-demo3 step 1", sample, 2, failure_hint="Retry after review")
+                log_txt = log_file.read_text()
+                self.assertIn("git_commit_sha:", log_txt)
+                self.assertIn("exit_status: 2", log_txt)
+                self.assertIn("corrective_action", log_txt)
+                self.assertNotIn("super_secret_token_12345", log_txt)
+
+        with patch.dict(os.environ, {"NO_COLOR": "1"}):
+            summary = display.render_summary(
+                "AI-300 m1-demo3 · Step 1 Complete",
+                {
+                    "decision": "COLLECT_MORE_EVIDENCE",
+                    "token_usage": {"prompt_tokens": 120, "completion_tokens": 45, "total_tokens": 165},
+                },
+                demo="m1-demo3",
+                run_id="R1",
+                source_sha="abcdef1234567890",
+                report_path="/tmp/report.json",
+                log_path="/tmp/run.log",
+            )
+            self.assertNotIn(chr(27) + "[", summary)
+            self.assertIn("Token Breakdown", summary)
+            self.assertIn("prompt_tokens=120", summary)
+            self.assertIn("completion_tokens=45", summary)
+            self.assertIn("total_tokens=165", summary)
+
+        r_setup = subprocess.run(["bash", str(repo_root / "setup-mac.sh"), "--check"], capture_output=True, text=True, timeout=30)
+        self.assertEqual(r_setup.returncode, 0, r_setup.stdout + r_setup.stderr)
+        r_live = subprocess.run(["bash", str(repo_root / "run-live-validation"), "--demo", "m1-demo1", "--dry-run"], capture_output=True, text=True, timeout=30)
+        self.assertEqual(r_live.returncode, 0, r_live.stdout + r_live.stderr)
+        self.assertIn("DRY_RUN_COMPLETE", r_live.stdout)
+
+        for demo in core.read(core.ROOT / "course-contract.json")["demos"]:
+            readme_text = (repo_root / demo["folder"] / "README.md").read_text()
+            self.assertIn("## Step-to-Learning-Objective Mapping", readme_text)
+            self.assertIn("./lab reset", readme_text)
+        for md in (repo_root / "setup/README.md", repo_root / "app/docs/run-demos.md", repo_root / "README.md"):
+            self.assertNotIn("filming", md.read_text().lower())
+            self.assertNotIn("on camera", md.read_text().lower())
+
 if __name__=='__main__': unittest.main()

@@ -141,6 +141,14 @@ Open `app/ai300/demos.py:model_deploy` in VS Code (file and named function). Rel
 | [Step 2](#step-2) | Deploy the candidate with versioned scoring code and an Azure ML CPU inference environment to an existing managed online endpoint at zero traffic |
 | [Step 3](#step-3) | Inspect the completed deployment and invoke it directly; verify the model identity and smoke-test responses while the baseline deployment continues serving |
 
+## Step-to-Learning-Objective Mapping
+
+| Step | Live Command | Outline LO & Sub-Element (TO*/EO*) | What This Proves & Engineering Decision |
+|---|---|---|---|
+| Step 1 | `./module3/demo2-deploy-versioned-model/scripts/lab-step.sh 1` | TO2 · EO2d (versioned custom model asset) | Packages base revision, LoRA adapter, tokenizer, and validation evidence into a registered Azure ML model. |
+| Step 2 | `./module3/demo2-deploy-versioned-model/scripts/lab-step.sh 2` | TO2 · EO2d (zero-traffic candidate deploy) | Deploys candidate with pinned CPU serving environment and score.py at 0% routed traffic. |
+| Step 3 | `./module3/demo2-deploy-versioned-model/scripts/lab-step.sh 3` | TO2 · EO2d (direct smoke & snapshot proof) | Verifies direct candidate model_identity while routed traffic stays 100% on baseline. |
+
 ## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
@@ -190,6 +198,9 @@ A source check, completed job, passing validation gate, frozen final test and ro
 ```
 
 Cleanup uses the retained resource/config snapshot. It only deletes candidate deployments created by the owning run; it leaves unrelated/name-collision deployments in place. Keep dependency artifacts, manual reviews and consumed-test ledgers. Do not clean up a live prerequisite endpoint until its dependent exercises are complete; retained endpoints/storage can remain billable. See [cleanup options](../../setup/README.md#troubleshooting-and-cleanup).
+
+
+To clear only transient local `.state` pointers (preserving immutable `app/evidence/` and `.state/consumed-final-tests/`): `./lab reset m3-demo2` or `./setup/reset-lab.sh m3-demo2`.
 
 ## What You Achieved
 

@@ -144,6 +144,14 @@ Open `app/ai300/demos.py:endpoint_test` in VS Code (file and named function). Re
 | [Step 2](#step-2) | Freeze the selected model, environment, and inference settings (output-length limit and request timeout), then run the untouched domain and general-capability test set against the candidate and baseline deployments |
 | [Step 3](#step-3) | Store the final test report and release configuration with the model version in Azure ML |
 
+## Step-to-Learning-Objective Mapping
+
+| Step | Live Command | Outline LO & Sub-Element (TO*/EO*) | What This Proves & Engineering Decision |
+|---|---|---|---|
+| Step 1 | `./module3/demo3-optimize-and-test-endpoint/scripts/lab-step.sh 1` | TO2 · EO2c (validation max_new_tokens tune) | Benchmarks token limits on validation split with CPU/memory/latency/semantic review and token breakdown. |
+| Step 2 | `./module3/demo3-optimize-and-test-endpoint/scripts/lab-step.sh 2` | TO2 · EO2d (single-use final test freeze) | Freezes release settings, locks single-use test ledger, and runs baseline vs candidate on untouched test split. |
+| Step 3 | `./module3/demo3-optimize-and-test-endpoint/scripts/lab-step.sh 3` | TO2 · EO2c · EO2d (final release gate) | Applies Azure Monitor CPU/memory/latency and human semantic gates to approve or reject release. |
+
 ## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
@@ -193,6 +201,9 @@ A source check, completed job, passing validation gate, frozen final test and ro
 ```
 
 Cleanup uses the retained resource/config snapshot. It only deletes candidate deployments created by the owning run; it leaves unrelated/name-collision deployments in place. Keep dependency artifacts, manual reviews and consumed-test ledgers. Do not clean up a live prerequisite endpoint until its dependent exercises are complete; retained endpoints/storage can remain billable. See [cleanup options](../../setup/README.md#troubleshooting-and-cleanup).
+
+
+To clear only transient local `.state` pointers (preserving immutable `app/evidence/` and `.state/consumed-final-tests/`): `./lab reset m3-demo3` or `./setup/reset-lab.sh m3-demo3`.
 
 ## What You Achieved
 

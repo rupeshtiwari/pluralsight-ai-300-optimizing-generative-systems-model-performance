@@ -136,7 +136,12 @@ class Run:
         report={'run_id':self.state['run_id'],'demo':self.demo,'step':n,'observed_at':now(),**report}
         report['artifact_hashes']=artifact_hashes(report)
         write(self.attempt/'report.json',report); self.state['steps'][str(n)]={'report':str(self.attempt/'report.json'),'sha256':digest(self.attempt/'report.json')}; self.save()
-        print(json.dumps(report,indent=2,default=str)); print('Report:',self.attempt/'report.json')
+        log_file=append_command_log(self.demo,self.state['run_id'],f'ai300.cli --demo {self.demo} step {n}',json.dumps(report,indent=2,default=str),0)
+        if os.getenv('AI300_JSON_OUTPUT')=='1':
+            print(json.dumps(report,indent=2,default=str)); print('Report:',self.attempt/'report.json')
+        else:
+            from .display import render_summary
+            print(render_summary(f'AI-300 {self.demo} · Step {n} Complete',report,demo=self.demo,run_id=self.state['run_id'],source_sha=git_commit_sha(),report_path=str(self.attempt/'report.json'),log_path=str(log_file)))
     def previous(self,n):
         record=self.state['steps'][str(n)]; require(digest(record['report'])==record['sha256'],'Step report changed after capture.')
         result=read(record['report']); verify_artifacts(result); return result
@@ -345,3 +350,61 @@ def verify_adopted_retrieval_receipt(run, config=None):
         "receipt_path": str(path),
         "receipt": receipt,
     }
+
+
+def git_commit_sha():
+    import subprocess
+    try:
+        return subprocess.check_output(
+            ["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        ).strip()
+    except Exception:
+        return "UNKNOWN"
+
+
+def redact_secrets(text):
+    import re
+    s = str(text)
+    patterns = [
+        (r"(?i)(authorization\s*[:=]\s*bearer\s+)[^\s\x27\x22]+", r"\1[REDACTED]"),
+        (r"(?i)(bearer\s+)[A-Za-z0-9._\-]{16,}", r"\1[REDACTED]"),
+        (r"(?i)(api[-_]?key\s*[:=]\s*)[^\s\x27\x22,;]+", r"\1[REDACTED]"),
+        (r"(?i)(AZURE_(?:CLIENT_SECRET|SEARCH_KEY|OPENAI_API_KEY)\s*[:=]\s*)[^\s\x27\x22,;]+", r"\1[REDACTED]"),
+        (r"(?i)(AccountKey=|SharedAccessSignature=)[^;\s\x22\x27]+", r"\1[REDACTED]"),
+        (r"(?i)([?&](?:sig|sv|code|token)=)[^&\s\x22\x27]+", r"\1[REDACTED]"),
+        (r"\b(?:github_pat|ghp|gho|ghu|ghs)_[A-Za-z0-9_]{12,}\b", "[REDACTED_TOKEN]"),
+    ]
+    for pat, repl in patterns:
+        s = re.sub(pat, repl, s)
+    return s
+
+
+def command_log_path(demo, run_id="session"):
+    safe_demo = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in str(demo))
+    safe_run = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in str(run_id))
+    return ROOT / "runs" / "logs" / f"{safe_demo}-{safe_run}.log"
+
+
+def append_command_log(demo, run_id, command_str, output_text, exit_code, *, failure_hint=None):
+    path = command_log_path(demo, run_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    entry = [
+        "========================================================================",
+        f"timestamp: {now()}",
+        f"demo: {demo}",
+        f"run_id: {run_id}",
+        f"git_commit_sha: {git_commit_sha()}",
+        f"command: {redact_secrets(command_str)}",
+        f"exit_status: {exit_code}",
+        "--- output ---",
+        redact_secrets(output_text).rstrip(),
+    ]
+    if exit_code != 0 and failure_hint:
+        entry += ["--- corrective_action ---", redact_secrets(failure_hint)]
+    entry.append("")
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write("\n".join(entry) + "\n")
+    return path

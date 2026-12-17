@@ -75,7 +75,10 @@ Clone on any macOS, Linux, or Windows (Git Bash) machine and play through **all 
 git clone https://github.com/rupeshtiwari/pluralsight-ai-300-optimizing-generative-systems-model-performance.git
 cd pluralsight-ai-300-optimizing-generative-systems-model-performance
 
-# 1. Verify all 11 demos, contracts, and 80 offline unit tests (zero Azure credentials needed)
+# 0. (Optional on macOS) One-click local .venv & readiness setup with verbose logs
+./setup-mac.sh --check   # run without --check to create/update .venv
+
+# 1. Verify all 11 demos, contracts, and offline unit tests (zero Azure credentials needed)
 ./preflight-check --all
 
 # 2. Explore and run any of the 11 guided walkthroughs locally
@@ -93,6 +96,12 @@ cp app/config.example.json config.local.json   # fill in your Azure resource IDs
 ./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-step.sh 2
 ./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-step.sh 3
 ./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-down.sh
+
+# Or run the opt-in live validation runner with secret-redacted logging:
+./run-live-validation --demo m1-demo1 --dry-run
+
+# Safely reset transient state (preserves immutable evidence & consumed final-test ledger):
+./lab reset m1-demo1
 ```
 
 > **Want the hands-on coding challenge first?** Switch to `git switch m1-demo1-before` and implement `retrieval_chunks` in `app/ai300/demos.py` before running `lab-up.sh` (the `-before` starter intentionally stops with `STARTER` until completed; see [app/docs/exercise-branches.md](app/docs/exercise-branches.md)).

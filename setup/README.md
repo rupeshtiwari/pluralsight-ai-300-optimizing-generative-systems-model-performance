@@ -161,4 +161,4 @@ Only endpoints named `ai300-...` with `course=ai300` and `purpose=disposable-cou
 
 ## Final-outline preparation
 
-Record the measured adopted retrieval settings in `adopted_retrieval`; the example values are placeholders for a reviewed selection, not evidence of adoption. For M3 C5 initialize the run then execute `python -m ai300.cli --demo m3-demo4 prepare-alert` before filming. All Azure permissions, model access, endpoint quota (at least 16 vCPUs per outline), real CPU timings and populated telemetry remain live prerequisites.
+Record the measured adopted retrieval settings in `adopted_retrieval`; the example values are placeholders for a reviewed selection, not evidence of adoption. For M3 C5 initialize the run then execute `PYTHONPATH=app python3 -m ai300.cli --demo m3-demo4 prepare-alert` when pre-warming long-running benchmark windows ahead of a live review session. All Azure permissions, model access, endpoint quota (at least 16 vCPUs per outline), real CPU timings and populated telemetry remain live prerequisites.

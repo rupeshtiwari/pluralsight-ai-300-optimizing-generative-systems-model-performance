@@ -138,6 +138,14 @@ Open `app/ai300/demos.py:lora_train` in VS Code (file and named function). Relat
 | [Step 2](#step-2) | Submit the CPU command job, then track training and validation loss for the completed run in Azure ML through MLflow |
 | [Step 3](#step-3) | Diagnose divergence between training and validation loss, then inspect base and adapted validation responses for memorization and task errors before further tuning |
 
+## Step-to-Learning-Objective Mapping
+
+| Step | Live Command | Outline LO & Sub-Element (TO*/EO*) | What This Proves & Engineering Decision |
+|---|---|---|---|
+| Step 1 | `./module2/demo3-train-lora-adapter/scripts/lab-step.sh 1` | TO2 · EO2a (LoRA & response-only loss config) | Configures Qwen3-0.6B PEFT LoRA with prompt labels masked to -100 so only JSON response and EOS contribute to loss. |
+| Step 2 | `./module2/demo3-train-lora-adapter/scripts/lab-step.sh 2` | TO2 · EO2c (CPU LoRA job & MLflow loss) | Submits bounded CPU LoRA training job and collects genuine training/validation loss history in MLflow. |
+| Step 3 | `./module2/demo3-train-lora-adapter/scripts/lab-step.sh 3` | TO2 · EO2a · EO2c (divergence diagnosis) | Detects train/val divergence and inspects actual base vs adapted outputs before any hyperparameter tuning. |
+
 ## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
@@ -187,6 +195,9 @@ A source check, completed job, passing validation gate, frozen final test and ro
 ```
 
 Cleanup uses the retained resource/config snapshot. It only deletes candidate deployments created by the owning run; it leaves unrelated/name-collision deployments in place. Keep dependency artifacts, manual reviews and consumed-test ledgers. Do not clean up a live prerequisite endpoint until its dependent exercises are complete; retained endpoints/storage can remain billable. See [cleanup options](../../setup/README.md#troubleshooting-and-cleanup).
+
+
+To clear only transient local `.state` pointers (preserving immutable `app/evidence/` and `.state/consumed-final-tests/`): `./lab reset m2-demo3` or `./setup/reset-lab.sh m2-demo3`.
 
 ## What You Achieved
 

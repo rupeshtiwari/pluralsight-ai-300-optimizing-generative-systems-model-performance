@@ -8,6 +8,22 @@ from .azure import Azure, resolve_environment, deployment_snapshot, course_endpo
 from .ml import submit, completed
 from .gates import quality_checks, sample_counts
 
+
+def aggregate_token_usage(rows):
+    prompt=0; completion=0; total=0; has_prompt=False; has_any=False
+    for r in rows:
+        ge=r.get('generation_evidence') or {}
+        usage=ge.get('usage') if isinstance(ge,dict) else None
+        if isinstance(usage,dict) and (usage.get('prompt_tokens') is not None or usage.get('completion_tokens') is not None):
+            has_any=True
+            if usage.get('prompt_tokens') is not None: prompt+=int(usage['prompt_tokens']); has_prompt=True
+            if usage.get('completion_tokens') is not None: completion+=int(usage['completion_tokens'])
+            if usage.get('total_tokens') is not None: total+=int(usage['total_tokens'])
+        elif r.get('output_tokens') is not None:
+            has_any=True; completion+=int(r['output_tokens'])
+    if not has_any: return None
+    return {'prompt_tokens':prompt if has_prompt else None,'completion_tokens':completion,'total_tokens':total if total else (prompt+completion if has_prompt else completion)}
+
 def validation(domain=True): return [q for q in jsonl(ROOT/'data/queries.jsonl') if q['split']=='validation' and (q['relevance'] or not domain)]
 def sweep(a,variants,questions=None,encoder=None):
     rows=[]
@@ -86,7 +102,7 @@ def rag_ab(run,n):
                 rows.append({'variant':variant,'query_id':q['query_id'],'query_type':q['query_type'],'question':q['question'],'supplied_context':kept,'reference_response':q['response'],'generation_evidence':a.last_generation_evidence,'raw_response':response,'retrieved_source_ids':[r['source_id'] for r in kept],'latency_ms':elapsed+gen_ms,'output_tokens':tokens,**retrieval_metrics(kept,q),**answer_metrics(response,q)})
         write_jsonl(run.attempt/'outcomes.jsonl',rows)
         review_path,_=prepare_manual_review(run,'rag-variants',rows)
-        return {'experiment_contract':experiment,'manual_review_path':str(review_path),'rows':rows,'settings':settings,'fixed_generation':experiment['fixed_generation'],'variants':{v:summarize([r for r in rows if r['variant']==v]) for v in settings}}
+        return {'experiment_contract':experiment,'manual_review_path':str(review_path),'rows':rows,'settings':settings,'fixed_generation':experiment['fixed_generation'],'token_usage':aggregate_token_usage(rows),'variants':{v:summarize([r for r in rows if r['variant']==v]) for v in settings}}
     if n==2:
         rows=run.previous(1)['rows']; reviewed=manual_review(run,'rag-variants',rows); lookup={(r['variant'],r['query_id']):r for r in reviewed['rows']}
         regressions=[{'query_id':q['query_id'],'A':lookup['A',q['query_id']],'B':lookup['B',q['query_id']]} for q in validation() if any(lookup['B',q['query_id']][k]<lookup['A',q['query_id']][k] for k in ('recall_at_k','ndcg_at_k','manual_correctness','manual_answer_support'))]
@@ -127,6 +143,7 @@ def rag_ab(run,n):
     receipt=record_retrieval_decision_receipt(run,report['decision'],retained_settings,{'ab_contract_sha256':experiment['sha256'],'difference_B_minus_A':delta,'assigned_sessions':len(observations['sessions']),'distinct_questions':len({row['query_id'] for row in observations['sessions']})},source_demo='m1-demo3',synthetic_sessions_are_not_real_user_uplift=True)
     report['synthetic_sessions_are_not_real_user_uplift']=True
     report['retrieval_decision_receipt']=receipt
+    report['token_usage']=aggregate_token_usage(outcomes)
     report.update(a.track('rag-ab',{'support_delta':delta},run.attempt)); return report
 
 def index_tuned_checkpoint(a,artifact):
@@ -176,7 +193,7 @@ def synthetic_data(run,n):
             rows.append({'example_id':uid(),'source_group':doc['source_group'],'source_ids':parsed['source_ids'],'question':parsed['question'],'answer':parsed['answer'],'source_sha256':object_hash(doc),'prompt_version':'synthetic-json-v1','generator':run.config['foundry_model'],'generator_version':run.config['foundry_version'],'generation_evidence':a.last_generation_evidence,'raw_response':raw})
         write_jsonl(run.path/'generated.jsonl',rows)
         write_jsonl(run.path/'review.jsonl',[{'example_id':r['example_id'],'example_sha256':object_hash(r),'decision':'PENDING','reason':'','reviewer':''} for r in rows])
-        return {'generated_path':str(run.path/'generated.jsonl'),'review_path':str(run.path/'review.jsonl'),'examples':len(rows),'next_action':'In VS Code compare each generated claim and condition against data/corpus.jsonl. Edit review.jsonl: ACCEPT or REJECT, reason, reviewer. Do not auto-approve.'}
+        return {'generated_path':str(run.path/'generated.jsonl'),'review_path':str(run.path/'review.jsonl'),'examples':len(rows),'token_usage':aggregate_token_usage(rows),'next_action':'In VS Code compare each generated claim and condition against app/data/corpus.jsonl. Edit review.jsonl: ACCEPT or REJECT, reason, reviewer. Do not auto-approve.'}
     rows=jsonl(run.path/'generated.jsonl'); docs={r['source_id']:r for r in jsonl(ROOT/'data/corpus.jsonl')}
     require(len({r['question'].strip().casefold() for r in rows})==len(rows),'Duplicate generated prompt.')
     for row in rows:
@@ -341,7 +358,7 @@ def endpoint_test(run,n):
             if all(checks.values()): eligible.append(limit)
         require(eligible,'No validation output-length setting passes human semantic and schema gates; final test remains unopened.')
         selected=min(eligible,key=lambda key:semantic[key]['p95_latency_ms'])
-        return {'manual_semantic_review':reviewed,'benchmarks':results,'utilization_evidence':snapshots,'semantic_quality_by_limit':semantic,'automatic_proxy_use':'diagnostics only; never acceptance','selected_max_new_tokens':int(selected),'selection_rule':'minimum validation p95 latency among settings passing human correctness/support and schema floors in every query type','model_identity':identity}
+        return {'manual_semantic_review':reviewed,'benchmarks':results,'utilization_evidence':snapshots,'semantic_quality_by_limit':semantic,'automatic_proxy_use':'diagnostics only; never acceptance','selected_max_new_tokens':int(selected),'token_usage':aggregate_token_usage(reviewed['rows']),'selection_rule':'minimum validation p95 latency among settings passing human correctness/support and schema floors in every query type','model_identity':identity}
     require(current['request_timeout_ms']==run.spec['request_timeout_ms'],'Deployment timeout differs from the declared frozen choice.')
     if n==2:
         # The test ledger is dataset-global, not run-local. A new run cannot erase prior consumption.

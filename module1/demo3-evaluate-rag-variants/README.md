@@ -132,6 +132,14 @@ Before the first retrieval, `rag_ab` retains `ab-experiment-contract.json` in th
 | [Step 2](#step-2) | Compare Recall@k, nDCG@k, manually reviewed answer support, and latency; inspect a response against its source and check for regressions |
 | [Step 3](#step-3) | Assign synthetic sessions consistently to A or B, log exposures and outcomes to Azure ML with MLflow, and check the primary metric, declared before the run, against its stop rule |
 
+## Step-to-Learning-Objective Mapping
+
+| Step | Live Command | Outline LO & Sub-Element (TO*/EO*) | What This Proves & Engineering Decision |
+|---|---|---|---|
+| Step 1 | `./module1/demo3-evaluate-rag-variants/scripts/lab-step.sh 1` | TO1 · EO1d (fixed-generation RAG A/B) | Runs variants A and B with fixed Foundry generation settings and records token breakdown + manual review template. |
+| Step 2 | `./module1/demo3-evaluate-rag-variants/scripts/lab-step.sh 2` | TO1 · EO1d (semantic review vs proxy) | Separates conservative automatic answer_support_proxy mismatches from human semantic correctness/support. |
+| Step 3 | `./module1/demo3-evaluate-rag-variants/scripts/lab-step.sh 3` | TO1 · EO1d (predeclared stop rule & receipt) | Enforces fixed-session assignment, logs MLflow run, records hash-bound retrieval receipt, and notes synthetic-session limits. |
+
 ## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
@@ -181,6 +189,9 @@ A source check, completed job, passing validation gate, frozen final test and ro
 ```
 
 Cleanup uses the retained resource/config snapshot. It only deletes candidate deployments created by the owning run; it leaves unrelated/name-collision deployments in place. Keep dependency artifacts, manual reviews and consumed-test ledgers. Do not clean up a live prerequisite endpoint until its dependent exercises are complete; retained endpoints/storage can remain billable. See [cleanup options](../../setup/README.md#troubleshooting-and-cleanup).
+
+
+To clear only transient local `.state` pointers (preserving immutable `app/evidence/` and `.state/consumed-final-tests/`): `./lab reset m1-demo3` or `./setup/reset-lab.sh m1-demo3`.
 
 ## What You Achieved
 

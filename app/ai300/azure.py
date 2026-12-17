@@ -121,7 +121,9 @@ class Azure:
         request={'model':self.c['foundry_deployment'],'messages':[{'role':'system','content':instructions},{'role':'user','content':json.dumps({'question':question,'evidence':contexts})}],'max_completion_tokens':512,'reasoning_effort':'none','response_format':{'type':'json_object'}}
         response=client.chat.completions.create(**request)
         record={'trace':trace,'request':request,'deployment_readback':deployment,'response':response.model_dump(),'observed_at':now()}
-        evidence_path=self.run.raw('foundry',record); self.last_generation_evidence={'evidence_path':evidence_path,'sha256':digest(evidence_path),'response_id':response.id}
+        usage_obj=getattr(response,'usage',None)
+        usage={'prompt_tokens':getattr(usage_obj,'prompt_tokens',None),'completion_tokens':getattr(usage_obj,'completion_tokens',None),'total_tokens':getattr(usage_obj,'total_tokens',None)}
+        evidence_path=self.run.raw('foundry',record); self.last_generation_usage=usage; self.last_generation_evidence={'evidence_path':evidence_path,'sha256':digest(evidence_path),'response_id':response.id,'usage':usage}
         require(response.choices[0].finish_reason=='stop' and response.choices[0].message.content,'Foundry output incomplete/refused; inspect raw response, do not score it as success.')
         return response.choices[0].message.content,(time.perf_counter()-started)*1000,response.usage.completion_tokens
     def track(self,name,report,folder):

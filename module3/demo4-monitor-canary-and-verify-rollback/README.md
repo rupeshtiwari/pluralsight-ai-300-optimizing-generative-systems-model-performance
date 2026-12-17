@@ -153,6 +153,15 @@ Open `app/ai300/demos.py:canary_rollback` in VS Code (file and named function). 
 | [Step 3](#step-3) | Check the candidate’s canary responses and serving metrics against the predeclared gates, and stop promotion on any failure |
 | [Step 4](#step-4) | Exercise the rollback path by restoring 100 percent traffic to the baseline, then verify the routed model identity and responses before the promotion decision |
 
+## Step-to-Learning-Objective Mapping
+
+| Step | Live Command | Outline LO & Sub-Element (TO*/EO*) | What This Proves & Engineering Decision |
+|---|---|---|---|
+| Step 1 | `./module3/demo4-monitor-canary-and-verify-rollback/scripts/lab-step.sh 1` | TO2 · EO2d (90/10 bounded canary traffic) | Routes 90/10 traffic with fail-safe baseline restoration on error until per-query-type minimums are met. |
+| Step 2 | `./module3/demo4-monitor-canary-and-verify-rollback/scripts/lab-step.sh 2` | TO2 · EO2c (Azure Monitor P95 & RPM check) | Reads RequestLatency_P95, RequestsPerMinute (2xx/4xx/5xx), and prepared alert rule. |
+| Step 3 | `./module3/demo4-monitor-canary-and-verify-rollback/scripts/lab-step.sh 3` | TO2 · EO2c · EO2d (canary promotion gate) | Verifies semantic, resource, and latency gates or stops promotion and restores 100% baseline. |
+| Step 4 | `./module3/demo4-monitor-canary-and-verify-rollback/scripts/lab-step.sh 4` | TO2 · EO2d (100% rollback verification) | Restores 100% baseline traffic, verifies routed identity and recovery gates, and proves safe rollback. |
+
 ## Approved Live Azure Lab Steps (4 Steps)
 
 <a id="step-1"></a>
@@ -217,6 +226,9 @@ A source check, completed job, passing validation gate, frozen final test and ro
 ```
 
 Cleanup uses the retained resource/config snapshot. It only deletes candidate deployments created by the owning run; it leaves unrelated/name-collision deployments in place. Keep dependency artifacts, manual reviews and consumed-test ledgers. Do not clean up a live prerequisite endpoint until its dependent exercises are complete; retained endpoints/storage can remain billable. See [cleanup options](../../setup/README.md#troubleshooting-and-cleanup).
+
+
+To clear only transient local `.state` pointers (preserving immutable `app/evidence/` and `.state/consumed-final-tests/`): `./lab reset m3-demo4` or `./setup/reset-lab.sh m3-demo4`.
 
 ## What You Achieved
 

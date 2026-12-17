@@ -126,6 +126,14 @@ Open `app/ai300/demos.py:retrieval_chunks` in VS Code (file and named function).
 | [Step 2](#step-2) | Vary vector candidate depth, convert single-vector query scores back to cosine similarity in the Python client, and apply a cutoff; inspect retained and rejected results |
 | [Step 3](#step-3) | Compare Recall@k, boundary failures, and latency while changing one control at a time; keep the configuration with the best recall within the latency budget |
 
+## Step-to-Learning-Objective Mapping
+
+| Step | Live Command | Outline LO & Sub-Element (TO*/EO*) | What This Proves & Engineering Decision |
+|---|---|---|---|
+| Step 1 | `./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-step.sh 1` | TO1 · EO1a (chunk_size pre-filter) | Proves 64/128/192-token chunking preserves policy clauses without cross-contamination; sets candidate chunk_size. |
+| Step 2 | `./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-step.sh 2` | TO1 · EO1a (cosine similarity & cutoff) | Proves single-vector score-to-cosine conversion and cutoff filtering; sets candidate depth and similarity threshold. |
+| Step 3 | `./module1/demo1-tune-chunk-sizes-and-cutoffs/scripts/lab-step.sh 3` | TO1 · EO1a (recall vs boundary vs latency) | Proves whether Recall@k improves inside latency_budget_ms without boundary failures; selects winning chunk/cutoff config. |
+
 ## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
@@ -175,6 +183,9 @@ A source check, completed job, passing validation gate, frozen final test and ro
 ```
 
 Cleanup uses the retained resource/config snapshot. It only deletes candidate deployments created by the owning run; it leaves unrelated/name-collision deployments in place. Keep dependency artifacts, manual reviews and consumed-test ledgers. Do not clean up a live prerequisite endpoint until its dependent exercises are complete; retained endpoints/storage can remain billable. See [cleanup options](../../setup/README.md#troubleshooting-and-cleanup).
+
+
+To clear only transient local `.state` pointers (preserving immutable `app/evidence/` and `.state/consumed-final-tests/`): `./lab reset m1-demo1` or `./setup/reset-lab.sh m1-demo1`.
 
 ## What You Achieved
 

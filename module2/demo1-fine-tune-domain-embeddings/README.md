@@ -126,6 +126,14 @@ Open `app/ai300/demos.py:embedding_train` in VS Code (file and named function). 
 | [Step 2](#step-2) | Inspect the completed job and confirm its code, environment, and data versions; select the checkpoint with the best validation metrics and keep the job output |
 | [Step 3](#step-3) | Encode corpus and queries with the selected checkpoint; populate its dedicated vector field in the same index, filter to the same chunk_size, and keep the tuned field only if its held-out relevance beats both the all-MiniLM-L6-v2 and base bge-small-en-v1.5 fields |
 
+## Step-to-Learning-Objective Mapping
+
+| Step | Live Command | Outline LO & Sub-Element (TO*/EO*) | What This Proves & Engineering Decision |
+|---|---|---|---|
+| Step 1 | `./module2/demo1-fine-tune-domain-embeddings/scripts/lab-step.sh 1` | TO1 · EO1b (contrastive BGE training) | Submits CPU Azure ML contrastive training job on BAAI/bge-small-en-v1.5 with reviewed positive/hard-negative pairs. |
+| Step 2 | `./module2/demo1-fine-tune-domain-embeddings/scripts/lab-step.sh 2` | TO1 · EO1b (checkpoint lineage verification) | Verifies completed job code, environment, and data versions and selects the best validation checkpoint. |
+| Step 3 | `./module2/demo1-fine-tune-domain-embeddings/scripts/lab-step.sh 3` | TO1 · EO1b (held-out tuned vs baseline gate) | Indexes tuned_vector with identical query/document encoder and adopts only if it beats both MiniLM and base BGE. |
+
 ## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
@@ -175,6 +183,9 @@ A source check, completed job, passing validation gate, frozen final test and ro
 ```
 
 Cleanup uses the retained resource/config snapshot. It only deletes candidate deployments created by the owning run; it leaves unrelated/name-collision deployments in place. Keep dependency artifacts, manual reviews and consumed-test ledgers. Do not clean up a live prerequisite endpoint until its dependent exercises are complete; retained endpoints/storage can remain billable. See [cleanup options](../../setup/README.md#troubleshooting-and-cleanup).
+
+
+To clear only transient local `.state` pointers (preserving immutable `app/evidence/` and `.state/consumed-final-tests/`): `./lab reset m2-demo1` or `./setup/reset-lab.sh m2-demo1`.
 
 ## What You Achieved
 

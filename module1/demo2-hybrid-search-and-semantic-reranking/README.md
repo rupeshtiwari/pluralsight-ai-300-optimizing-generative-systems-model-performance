@@ -126,6 +126,14 @@ Open `app/ai300/demos.py:hybrid_search` in VS Code (file and named function). Re
 | [Step 2](#step-2) | Vary vector weight and candidate depth, then enable semantic reranking with 50 vector candidates and inspect search and reranker scores separately |
 | [Step 3](#step-3) | Compare exact-identifier and paraphrased questions on the same validation set; accept a relevance gain only when no query type regresses |
 
+## Step-to-Learning-Objective Mapping
+
+| Step | Live Command | Outline LO & Sub-Element (TO*/EO*) | What This Proves & Engineering Decision |
+|---|---|---|---|
+| Step 1 | `./module1/demo2-hybrid-search-and-semantic-reranking/scripts/lab-step.sh 1` | TO1 · EO1c (BM25 + vector RRF baseline) | Establishes keyword, vector, and hybrid RRF retrieval baselines on the same Search index. |
+| Step 2 | `./module1/demo2-hybrid-search-and-semantic-reranking/scripts/lab-step.sh 2` | TO1 · EO1c (vector weight & semantic reranker) | Proves 50-candidate semantic reranking returns distinct @search.rerankerScore evidence alongside RRF. |
+| Step 3 | `./module1/demo2-hybrid-search-and-semantic-reranking/scripts/lab-step.sh 3` | TO1 · EO1c (per-query-type regression guard) | Blocks aggregate gains that hide exact_identifier or paraphrase regressions; decides ADOPT vs RETAIN_BASELINE. |
+
 ## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
@@ -175,6 +183,9 @@ A source check, completed job, passing validation gate, frozen final test and ro
 ```
 
 Cleanup uses the retained resource/config snapshot. It only deletes candidate deployments created by the owning run; it leaves unrelated/name-collision deployments in place. Keep dependency artifacts, manual reviews and consumed-test ledgers. Do not clean up a live prerequisite endpoint until its dependent exercises are complete; retained endpoints/storage can remain billable. See [cleanup options](../../setup/README.md#troubleshooting-and-cleanup).
+
+
+To clear only transient local `.state` pointers (preserving immutable `app/evidence/` and `.state/consumed-final-tests/`): `./lab reset m1-demo2` or `./setup/reset-lab.sh m1-demo2`.
 
 ## What You Achieved
 

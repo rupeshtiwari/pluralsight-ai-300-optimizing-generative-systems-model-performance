@@ -128,6 +128,14 @@ Open `app/ai300/demos.py:synthetic_data` in VS Code (file and named function). R
 | [Step 2](#step-2) | Check JSONL structure, duplicate prompts, source references, and split leakage with Python; manually accept or reject examples by checking their claims against the source |
 | [Step 3](#step-3) | Register accepted examples, rejection reasons, hashes, and separate validation and test files as versioned Azure ML data assets |
 
+## Step-to-Learning-Objective Mapping
+
+| Step | Live Command | Outline LO & Sub-Element (TO*/EO*) | What This Proves & Engineering Decision |
+|---|---|---|---|
+| Step 1 | `./module2/demo2-generate-and-version-synthetic-data/scripts/lab-step.sh 1` | TO2 · EO2b (Foundry synthetic generation) | Generates training-only JSONL pairs via Foundry deployment with source, prompt, generator version, and token tracking. |
+| Step 2 | `./module2/demo2-generate-and-version-synthetic-data/scripts/lab-step.sh 2` | TO2 · EO2b (leakage checks & human review) | Enforces train-only source_group isolation and mandatory human ACCEPT/REJECT review before training. |
+| Step 3 | `./module2/demo2-generate-and-version-synthetic-data/scripts/lab-step.sh 3` | TO2 · EO2b (immutable versioned data assets) | Registers accepted/rejected/validation/test JSONLs as SHA-256-tagged Azure ML data assets with test split isolated. |
+
 ## Approved Live Azure Lab Steps (3 Steps)
 
 <a id="step-1"></a>
@@ -177,6 +185,9 @@ A source check, completed job, passing validation gate, frozen final test and ro
 ```
 
 Cleanup uses the retained resource/config snapshot. It only deletes candidate deployments created by the owning run; it leaves unrelated/name-collision deployments in place. Keep dependency artifacts, manual reviews and consumed-test ledgers. Do not clean up a live prerequisite endpoint until its dependent exercises are complete; retained endpoints/storage can remain billable. See [cleanup options](../../setup/README.md#troubleshooting-and-cleanup).
+
+
+To clear only transient local `.state` pointers (preserving immutable `app/evidence/` and `.state/consumed-final-tests/`): `./lab reset m2-demo2` or `./setup/reset-lab.sh m2-demo2`.
 
 ## What You Achieved
 
