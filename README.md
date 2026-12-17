@@ -46,17 +46,17 @@ What real-world application are you optimizing? You operate the **Enterprise Acc
 </div>
 
 <p align="center">
-  <a href="module1/demo1-tune-chunk-sizes-and-cutoffs/README.md"><img src="https://img.shields.io/badge/Module_1_Demo_1-Chunk_%26_Cutoff-FF1675?style=for-the-badge" alt="Module 1 Demo 1"></a>
-  <a href="module1/demo2-hybrid-search-and-semantic-reranking/README.md"><img src="https://img.shields.io/badge/Module_1_Demo_2-Hybrid_%26_Rerank-00A3FF?style=for-the-badge" alt="Module 1 Demo 2"></a>
-  <a href="module1/demo3-evaluate-rag-variants/README.md"><img src="https://img.shields.io/badge/Module_1_Demo_3-Evaluate_RAG-585FA2?style=for-the-badge" alt="Module 1 Demo 3"></a>
-  <a href="module2/demo1-fine-tune-domain-embeddings/README.md"><img src="https://img.shields.io/badge/Module_2_Demo_1-Tune_Embeddings-FFC942?style=for-the-badge" alt="Module 2 Demo 1"></a>
-  <a href="module2/demo2-generate-and-version-synthetic-data/README.md"><img src="https://img.shields.io/badge/Module_2_Demo_2-Synthetic_Data-FFC942?style=for-the-badge" alt="Module 2 Demo 2"></a>
-  <a href="module2/demo3-train-lora-adapter/README.md"><img src="https://img.shields.io/badge/Module_2_Demo_3-Train_LoRA-FFC942?style=for-the-badge" alt="Module 2 Demo 3"></a>
-  <a href="module2/demo4-tune-lora-rank-and-checkpoints/README.md"><img src="https://img.shields.io/badge/Module_2_Demo_4-Tune_LoRA_Rank-FFC942?style=for-the-badge" alt="Module 2 Demo 4"></a>
-  <a href="module3/demo1-evaluate-fine-tuned-candidates/README.md"><img src="https://img.shields.io/badge/Module_3_Demo_1-Eval_Candidates-02E088?style=for-the-badge" alt="Module 3 Demo 1"></a>
-  <a href="module3/demo2-deploy-versioned-model/README.md"><img src="https://img.shields.io/badge/Module_3_Demo_2-Deploy_Model-02E088?style=for-the-badge" alt="Module 3 Demo 2"></a>
-  <a href="module3/demo3-optimize-and-test-endpoint/README.md"><img src="https://img.shields.io/badge/Module_3_Demo_3-Test_Endpoint-02E088?style=for-the-badge" alt="Module 3 Demo 3"></a>
-  <a href="module3/demo4-monitor-canary-and-verify-rollback/README.md"><img src="https://img.shields.io/badge/Module_3_Demo_4-Canary_%26_Rollback-02E088?style=for-the-badge" alt="Module 3 Demo 4"></a>
+  <a href="module1/demo1-tune-chunk-sizes-and-cutoffs/README.md"><img src="https://img.shields.io/badge/Module%201%20Demo%201-Chunk_%26_Cutoff-FF1675?style=for-the-badge" alt="Module 1 Demo 1"></a>
+  <a href="module1/demo2-hybrid-search-and-semantic-reranking/README.md"><img src="https://img.shields.io/badge/Module%201%20Demo%202-Hybrid_%26_Rerank-00A3FF?style=for-the-badge" alt="Module 1 Demo 2"></a>
+  <a href="module1/demo3-evaluate-rag-variants/README.md"><img src="https://img.shields.io/badge/Module%201%20Demo%203-Evaluate_RAG-585FA2?style=for-the-badge" alt="Module 1 Demo 3"></a>
+  <a href="module2/demo1-fine-tune-domain-embeddings/README.md"><img src="https://img.shields.io/badge/Module%202%20Demo%201-Tune_Embeddings-FFC942?style=for-the-badge" alt="Module 2 Demo 1"></a>
+  <a href="module2/demo2-generate-and-version-synthetic-data/README.md"><img src="https://img.shields.io/badge/Module%202%20Demo%202-Synthetic_Data-FFC942?style=for-the-badge" alt="Module 2 Demo 2"></a>
+  <a href="module2/demo3-train-lora-adapter/README.md"><img src="https://img.shields.io/badge/Module%202%20Demo%203-Train_LoRA-FFC942?style=for-the-badge" alt="Module 2 Demo 3"></a>
+  <a href="module2/demo4-tune-lora-rank-and-checkpoints/README.md"><img src="https://img.shields.io/badge/Module%202%20Demo%204-Tune_LoRA_Rank-FFC942?style=for-the-badge" alt="Module 2 Demo 4"></a>
+  <a href="module3/demo1-evaluate-fine-tuned-candidates/README.md"><img src="https://img.shields.io/badge/Module%203%20Demo%201-Eval_Candidates-02E088?style=for-the-badge" alt="Module 3 Demo 1"></a>
+  <a href="module3/demo2-deploy-versioned-model/README.md"><img src="https://img.shields.io/badge/Module%203%20Demo%202-Deploy_Model-02E088?style=for-the-badge" alt="Module 3 Demo 2"></a>
+  <a href="module3/demo3-optimize-and-test-endpoint/README.md"><img src="https://img.shields.io/badge/Module%203%20Demo%203-Test_Endpoint-02E088?style=for-the-badge" alt="Module 3 Demo 3"></a>
+  <a href="module3/demo4-monitor-canary-and-verify-rollback/README.md"><img src="https://img.shields.io/badge/Module%203%20Demo%204-Canary_%26_Rollback-02E088?style=for-the-badge" alt="Module 3 Demo 4"></a>
 </p>
 
 ## Team Quickstart (2 Minutes — Offline Walkthrough + Live Azure Lab)
