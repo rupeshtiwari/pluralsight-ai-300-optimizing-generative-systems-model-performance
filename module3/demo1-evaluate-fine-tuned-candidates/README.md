@@ -31,7 +31,7 @@ Lower validation loss does not guarantee schema-valid or policy-grounded answers
 
 1. Evaluate base, `r=4`, and `r=8` models over identical SHA-256-locked `retrieved_context` *(TO2, EO2c)*
 2. Enforce `schema_validity`, `manual_correctness`, `manual_answer_support`, and zero slice regression *(EO2c)*
-3. Record full training/validation SHA-256 lineage for the winning candidate *(TO2, EO2c)*
+3. Record full training/validation SHA-256 lineage for the selected candidate, or retain the baseline when no candidate passes *(TO2, EO2c)*
 
 ## Your evidence path
 
@@ -40,11 +40,13 @@ flowchart LR
   S1["app/configs/m3-demo1.json<br/>(gates · minimum_by_query_type)"]
   S2["app/jobs/evaluate.py &amp; app/ai300/gates.py<br/>(identical retrieved_context · quality_checks)"]
   S3["app/ai300/demos.py::model_evaluate<br/>(manual semantic review + gate checks)"]
-  S4["m3-demo1-azure-report.json<br/>(REGISTER rank-8 candidate)"]
+  S4["retained live report<br/>(PASS/REJECT from reviewed gates)"]
   S1 --> S2 --> S3 --> S4
 ```
 
 ## Optional Offline Preview Walkthrough (Sample Reports — No Azure Needed)
+
+The bundled sample report illustrates the file shape and a possible result. Its rank-8 registration is not a live outcome or a promised decision. Use the actual Azure job, reviewed answer rows, and gate report before proceeding to deployment.
 
 | Preview | Script | Files, Functions & Sample Report Verified |
 |---|---|---|
