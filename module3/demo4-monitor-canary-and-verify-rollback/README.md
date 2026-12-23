@@ -40,11 +40,13 @@ flowchart LR
   S1["app/configs/m3-demo4.json<br/>(requests=60 · quality &amp; resource gates)"]
   S2["app/ai300/demos.py::_canary_step<br/>(90/10 split · Azure Monitor telemetry)"]
   S3["app/ai300/demos.py::canary_rollback<br/>(100% baseline restoration &amp; recovery gates)"]
-  S4["m3-demo4-azure-report.json<br/>(RELEASE APPROVED · rollback verified)"]
+  S4["retained live report<br/>(gate decision and routed recovery evidence)"]
   S1 --> S2 --> S3 --> S4
 ```
 
 ## Optional Offline Preview Walkthrough (Sample Reports — No Azure Needed)
+
+The bundled approval and rollback report is an offline example. A live release requires the observed 90/10 identities, scoped Monitor series, reviewed answers, and routed baseline responses after restoration; a requested traffic split alone is insufficient.
 
 | Preview | Script | Files, Functions & Sample Report Verified |
 |---|---|---|
