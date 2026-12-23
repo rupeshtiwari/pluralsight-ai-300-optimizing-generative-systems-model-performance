@@ -40,11 +40,13 @@ flowchart LR
   S1["app/configs/m3-demo2.json<br/>(traffic=0)"]
   S2["app/serving/score.py<br/>(init · run · runtime_versions · model_identity)"]
   S3["app/ai300/demos.py::model_deploy<br/>(custom_model · 0% traffic · direct smoke)"]
-  S4["m3-demo2-azure-report.json<br/>(HTTP 200 · schema_valid=true)"]
+  S4["retained live report<br/>(deployment and identity observed)"]
   S1 --> S2 --> S3 --> S4
 ```
 
 ## Optional Offline Preview Walkthrough (Sample Reports — No Azure Needed)
+
+The bundled HTTP 200 report is an offline example, not proof of a deployed endpoint. Start this live exercise only after a passing, reviewed candidate decision and verify the candidate and baseline identities on the actual endpoint.
 
 | Preview | Script | Files, Functions & Sample Report Verified |
 |---|---|---|
