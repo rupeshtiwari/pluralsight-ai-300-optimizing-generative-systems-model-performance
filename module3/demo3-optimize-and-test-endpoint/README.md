@@ -41,11 +41,13 @@ flowchart LR
   S1["app/configs/m3-demo3.json<br/>(token_limits=[64,96] · resource_gates)"]
   S2["app/ai300/demos.py::endpoint_test<br/>(validation benchmark + frozen release)"]
   S3["app/ai300/gates.py &amp; single-use ledger<br/>(.state/consumed-final-tests)"]
-  S4["m3-demo3-azure-report.json<br/>(FREEZE max_new_tokens=96)"]
+  S4["retained live report<br/>(validated cap and single-use test)"]
   S1 --> S2 --> S3 --> S4
 ```
 
 ## Optional Offline Preview Walkthrough (Sample Reports — No Azure Needed)
+
+The sample freeze at 96 tokens is illustrative. Choose a cap only from the live validation answers and telemetry. Open the held-out final test once for that frozen configuration; never rerun a consumed test for recording.
 
 | Preview | Script | Files, Functions & Sample Report Verified |
 |---|---|---|
